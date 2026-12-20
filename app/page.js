@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { SITE_CONFIG, SITE_URL } from '@/lib/siteConfig';
-import { getCategoryTint } from '@/lib/uiHelpers';
+import { compareCategories, getCategoryTint } from '@/lib/uiHelpers';
 import BrandHeader from '@/components/BrandHeader';
 import PublicFooter from '@/components/PublicFooter';
 import CupPlaceholder from '@/components/CupPlaceholder';
@@ -28,12 +28,15 @@ export const metadata = {
  * Public landing page with hero, popular items, hours/address cards, and CafeOrCoffeeShop JSON-LD.
  */
 export default async function HomePage() {
-  const { data: popularItems } = await supabaseAdmin
+  const { data: activeItems } = await supabaseAdmin
     .from('menu_items')
     .select('id, name, category, description, price, image_url')
     .eq('is_active', true)
-    .order('created_at', { ascending: true })
-    .limit(3);
+    .order('created_at', { ascending: true });
+
+  const popularItems = [...(activeItems ?? [])]
+    .sort((a, b) => compareCategories(a.category || '', b.category || ''))
+    .slice(0, 3);
 
   const heroItem = (popularItems ?? []).find((item) => Boolean(item.image_url));
 
@@ -57,10 +60,10 @@ export default async function HomePage() {
   };
 
   return (
-    <div className="flex min-h-full flex-col bg-coffee-pattern">
+    <div className="flex min-h-dvh flex-col bg-coffee-pattern">
       <BrandHeader />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-12">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         {/* Hero */}
         <section className="grid items-center gap-10 rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)] sm:p-10 md:grid-cols-[1.15fr_0.85fr]">
           <div>
@@ -77,7 +80,6 @@ export default async function HomePage() {
 
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <div className="relative inline-flex items-center">
-                {/* Small playful hand-drawn arrow pointing to Order now */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 64 32"
@@ -126,7 +128,7 @@ export default async function HomePage() {
               className="absolute inset-5 rounded-full bg-[var(--tint-sand)]"
             />
 
-            <span className="absolute -right-2 top-3 z-10 rotate-12 rounded-full border-2 border-white bg-[var(--accent-caramel)] px-3.5 py-2 text-sm font-bold text-white shadow-md">
+            <span className="absolute right-0 top-2 z-10 rotate-12 rounded-full border-2 border-white bg-[var(--accent-caramel)] px-3.5 py-2 text-sm font-bold text-white shadow-md">
               Fresh today
             </span>
 
@@ -140,6 +142,7 @@ export default async function HomePage() {
                 }
                 width={220}
                 height={220}
+                priority
                 className="relative z-[1] h-48 w-48 rounded-full object-cover shadow-md sm:h-52 sm:w-52"
               />
             ) : (
@@ -149,13 +152,7 @@ export default async function HomePage() {
                 fill="none"
                 className="relative z-[1] h-40 w-40 text-[var(--accent-caramel)]"
               >
-                <ellipse
-                  cx="60"
-                  cy="96"
-                  rx="36"
-                  ry="8"
-                  fill="#E8DDD1"
-                />
+                <ellipse cx="60" cy="96" rx="36" ry="8" fill="#E8DDD1" />
                 <path
                   d="M34 44h44v34a20 20 0 0 1-20 20h-4a20 20 0 0 1-20-20V44Z"
                   fill="#FFFFFF"
@@ -185,7 +182,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Popular items */}
+        {/* Popular items — single-level cards, no nested inner cards */}
         {popularItems && popularItems.length > 0 && (
           <section className="mt-12">
             <div className="mb-5 flex items-center justify-between gap-4">
@@ -194,64 +191,59 @@ export default async function HomePage() {
               </h2>
               <Link
                 href="/menu"
-                className="inline-flex min-h-[44px] items-center text-base font-semibold text-[var(--accent-caramel)] underline hover:text-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                className="inline-flex min-h-[44px] items-center text-base font-semibold text-[var(--accent-caramel)] no-underline hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
               >
                 See full menu
               </Link>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-3">
               {popularItems.map((item) => {
                 const tint = getCategoryTint(item.category);
                 const altText = item.description
                   ? `${item.name}, ${item.description}`
                   : item.name;
                 return (
-                  <article
-                    key={item.id}
-                    className={`${tint} flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--border-warm)] p-5 shadow-[var(--shadow-card)]`}
-                  >
-                    <div>
-                      <div className="mb-4 flex justify-center">
-                        {item.image_url ? (
-                          <Image
-                            src={item.image_url}
-                            alt={altText}
-                            width={140}
-                            height={140}
-                            loading="lazy"
-                            className="h-32 w-32 rounded-full object-cover shadow-xs"
-                          />
-                        ) : (
-                          <CupPlaceholder
-                            tintClass="bg-white/80"
-                            sizeClass="h-28 w-28 rounded-full"
-                          />
-                        )}
-                      </div>
-                      <p className="text-sm font-medium text-[var(--text-muted)]">
-                        {item.category}
-                      </p>
-                      <h3 className="mt-0.5 text-lg font-bold text-[var(--text-espresso)]">
-                        {item.name}
-                      </h3>
-                      {item.description && (
-                        <p className="mt-1 text-base text-[var(--text-muted)]">
-                          {item.description}
-                        </p>
+                  <article key={item.id} className="flex flex-col">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px]">
+                      {item.image_url ? (
+                        <Image
+                          src={item.image_url}
+                          alt={altText}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 33vw"
+                          loading="lazy"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <CupPlaceholder tintClass={tint} />
                       )}
                     </div>
-
-                    <div className="mt-4 flex items-center justify-between pt-2">
-                      <span className="text-lg font-bold text-[var(--text-espresso)]">
-                        ₹{Number(item.price).toFixed(2)}
-                      </span>
-                      <Link
-                        href="/menu"
-                        className="inline-flex min-h-[44px] items-center rounded-full bg-white px-4 text-sm font-semibold text-[var(--text-espresso)] shadow-xs transition hover:bg-[var(--accent-caramel)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
-                      >
-                        Order
-                      </Link>
+                    <div className="mt-3 flex flex-1 flex-col justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-muted)]">
+                          {item.category}
+                        </p>
+                        <h3 className="mt-0.5 text-lg font-bold text-[var(--text-espresso)]">
+                          {item.name}
+                        </h3>
+                        {item.description && (
+                          <p className="mt-1 text-base text-[var(--text-muted)]">
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-lg font-bold text-[var(--text-espresso)]">
+                          ₹{Number(item.price).toFixed(2)}
+                        </span>
+                        <Link
+                          href="/menu"
+                          className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-white px-4 text-sm font-semibold text-[var(--text-espresso)] transition hover:bg-[var(--accent-caramel)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                        >
+                          Order
+                        </Link>
+                      </div>
                     </div>
                   </article>
                 );
@@ -278,10 +270,10 @@ export default async function HomePage() {
             <p className="mt-2 text-base text-[var(--text-muted)]">
               {SITE_CONFIG.formattedAddress}
             </p>
-            <p className="mt-2">
+            <p className="mt-1">
               <a
                 href={`tel:${SITE_CONFIG.telephone}`}
-                className="inline-flex min-h-[44px] items-center text-base font-semibold text-[var(--accent-caramel)] underline hover:text-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                className="inline-flex min-h-[44px] items-center text-base font-semibold text-[var(--accent-caramel)] no-underline hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
               >
                 {SITE_CONFIG.telephone}
               </a>

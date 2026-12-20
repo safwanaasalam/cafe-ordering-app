@@ -3,7 +3,7 @@
 import { useCart } from '@/components/CartProvider';
 
 /**
- * Round Add button that transforms into a − 1 + stepper once the item is in the cart.
+ * Round caramel + button that transforms into a compact − 1 + stepper in the same spot.
  */
 export default function AddToCartButton({ item }) {
   const { items, add, increase, decrease } = useCart();
@@ -11,7 +11,7 @@ export default function AddToCartButton({ item }) {
 
   if (inCart) {
     return (
-      <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white p-1 shadow-xs">
+      <div className="inline-flex items-center gap-1 rounded-full bg-white/95 p-1 shadow-md backdrop-blur-xs">
         <button
           type="button"
           aria-label={`Decrease ${item.name}`}
@@ -38,10 +38,11 @@ export default function AddToCartButton({ item }) {
   return (
     <button
       type="button"
+      aria-label={`Add ${item.name}`}
       onClick={() => add(item)}
-      className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[var(--accent-caramel)] px-5 py-2.5 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+      className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent-caramel)] text-2xl font-bold leading-none text-white shadow-md transition hover:bg-[var(--accent-caramel-hover)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
     >
-      Add
+      +
     </button>
   );
 }

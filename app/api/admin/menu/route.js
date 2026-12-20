@@ -1,4 +1,5 @@
 import { requireRole } from '@/lib/auth';
+import { isValidMenuCategory, MENU_CATEGORIES } from '@/lib/menuCategories';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, serverError } from '@/lib/apiResponse';
 import { handleAuthError, parseJsonBody } from '@/lib/routeHelpers';
@@ -68,8 +69,10 @@ export async function POST(request) {
 
     const category =
       typeof body.category === 'string' ? body.category.trim() : '';
-    if (!category) {
-      return badRequest('Category is required');
+    if (!isValidMenuCategory(category)) {
+      return badRequest(
+        `Category must be one of: ${MENU_CATEGORIES.join(', ')}`
+      );
     }
 
     const price = parseValidPrice(body.price);

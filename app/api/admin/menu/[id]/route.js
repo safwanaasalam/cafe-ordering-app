@@ -1,4 +1,5 @@
 import { requireRole } from '@/lib/auth';
+import { isValidMenuCategory, MENU_CATEGORIES } from '@/lib/menuCategories';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, errorResponse, serverError } from '@/lib/apiResponse';
 import {
@@ -57,8 +58,10 @@ export async function PATCH(request, { params }) {
     if (Object.hasOwn(body, 'category')) {
       const category =
         typeof body.category === 'string' ? body.category.trim() : '';
-      if (!category) {
-        return badRequest('Category cannot be empty');
+      if (!isValidMenuCategory(category)) {
+        return badRequest(
+          `Category must be one of: ${MENU_CATEGORIES.join(', ')}`
+        );
       }
       updates.category = category;
     }

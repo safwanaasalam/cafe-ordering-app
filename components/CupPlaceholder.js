@@ -3,12 +3,12 @@
  */
 export default function CupPlaceholder({
   tintClass = 'bg-[var(--tint-peach)]',
-  sizeClass = 'h-24 w-24',
+  sizeClass = 'aspect-[4/3] w-full rounded-[20px]',
 }) {
   return (
     <div
       aria-hidden="true"
-      className={`${sizeClass} ${tintClass} flex shrink-0 items-center justify-center rounded-2xl border border-[var(--border-warm)]`}
+      className={`${sizeClass} ${tintClass} flex items-center justify-center`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -17,7 +17,7 @@ export default function CupPlaceholder({
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="h-9 w-9 text-[var(--accent-caramel)]"
+        className="h-10 w-10 text-[var(--accent-caramel)]"
       >
         <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
         <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />

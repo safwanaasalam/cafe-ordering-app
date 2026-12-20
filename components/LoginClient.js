@@ -59,7 +59,7 @@ export default function LoginClient() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-coffee-pattern p-4">
+    <main className="flex min-h-dvh items-center justify-center bg-coffee-pattern p-4">
       <div className="w-full max-w-md rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-7 shadow-[var(--shadow-card)]">
         <p className="text-sm font-semibold text-[var(--accent-caramel)]">
           {SITE_CONFIG.name}

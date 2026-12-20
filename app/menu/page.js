@@ -1,8 +1,13 @@
 import Image from 'next/image';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { SITE_CONFIG } from '@/lib/siteConfig';
-import { getCategoryTint, slugifyCategory } from '@/lib/uiHelpers';
+import {
+  compareCategories,
+  getCategoryTint,
+  slugifyCategory,
+} from '@/lib/uiHelpers';
 import BrandHeader from '@/components/BrandHeader';
+import CategoryPills from '@/components/CategoryPills';
 import AddToCartButton from '@/components/AddToCartButton';
 import FloatingCartButton from '@/components/FloatingCartButton';
 import RecentOrders from '@/components/RecentOrders';
@@ -24,15 +29,12 @@ export const metadata = {
   },
 };
 
-/**
- * Server-rendered menu page fetching active items grouped by category.
- */
+  // Order categories: Hot Beverages, Cold Beverages, Snacks, Desserts, then unknown last
 export default async function MenuPage() {
   const { data: menuItems, error } = await supabaseAdmin
     .from('menu_items')
     .select('id, name, category, description, price, image_url')
     .eq('is_active', true)
-    .order('category', { ascending: true })
     .order('name', { ascending: true });
 
   const grouped = new Map();
@@ -44,40 +46,23 @@ export default async function MenuPage() {
     grouped.get(category).push(item);
   }
 
-  const categories = [...grouped.keys()];
-  let renderedCount = 0;
+  const categories = [...grouped.keys()].sort(compareCategories);
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-dvh flex-col">
       <BrandHeader />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-8 sm:px-6">
         <div className="mb-6">
           <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
             Our <span className="text-[var(--accent-caramel)]">Menu</span>
           </h1>
-          <p className="mt-2 text-base text-[var(--text-muted)]">
+          <p className="mt-1.5 text-base text-[var(--text-muted)]">
             Choose pickup or local delivery at checkout.
           </p>
         </div>
 
-        {/* Category quick-jump pills */}
-        {categories.length > 0 && (
-          <nav
-            aria-label="Menu categories"
-            className="mb-8 flex flex-wrap gap-2.5"
-          >
-            {categories.map((category) => (
-              <a
-                key={category}
-                href={`#${slugifyCategory(category)}`}
-                className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-white px-5 text-base font-semibold text-[var(--text-espresso)] shadow-xs transition hover:bg-[var(--accent-caramel)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
-              >
-                {category}
-              </a>
-            ))}
-          </nav>
-        )}
+        <CategoryPills categories={categories} />
 
         <RecentOrders />
 
@@ -88,13 +73,14 @@ export default async function MenuPage() {
           >
             Unable to load the menu right now. Please try again shortly.
           </p>
-        ) : grouped.size === 0 ? (
-          <p className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center text-base text-[var(--text-muted)]">
+        ) : categories.length === 0 ? (
+          <p className="py-12 text-center text-base text-[var(--text-muted)]">
             No menu items are available right now.
           </p>
         ) : (
-          <div className="space-y-10">
-            {[...grouped.entries()].map(([category, items]) => {
+          <div className="space-y-12">
+            {categories.map((category, categoryIndex) => {
+              const items = grouped.get(category) ?? [];
               const tint = getCategoryTint(category);
               return (
                 <section
@@ -102,51 +88,33 @@ export default async function MenuPage() {
                   id={slugifyCategory(category)}
                   className="scroll-mt-6"
                 >
-                  <h2 className="mb-4 text-2xl font-bold text-[var(--text-espresso)]">
+                  <h2 className="mb-5 text-2xl font-bold text-[var(--text-espresso)]">
                     {category}
                   </h2>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    {items.map((item) => {
-                      const isBelowFold = renderedCount >= 3;
-                      renderedCount += 1;
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-6">
+                    {items.map((item, itemIndex) => {
+                      const isBelowFold = categoryIndex > 0 || itemIndex >= 4;
                       const altText = item.description
                         ? `${item.name}, ${item.description}`
                         : item.name;
 
                       return (
-                        <article
-                          key={item.id}
-                          className={`${tint} flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-[var(--border-warm)] p-4 shadow-[var(--shadow-card)]`}
-                        >
-                          {item.image_url ? (
-                            <Image
-                              src={item.image_url}
-                              alt={altText}
-                              width={96}
-                              height={96}
-                              loading={isBelowFold ? 'lazy' : undefined}
-                              className="h-24 w-24 shrink-0 rounded-2xl object-cover"
-                            />
-                          ) : (
-                            <CupPlaceholder
-                              tintClass="bg-white/80"
-                              sizeClass="h-24 w-24"
-                            />
-                          )}
-
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-lg font-bold text-[var(--text-espresso)]">
-                              {item.name}
-                            </h3>
-                            {item.description && (
-                              <p className="mt-1 text-base text-[var(--text-muted)]">
-                                {item.description}
-                              </p>
+                        <article key={item.id} className="flex flex-col">
+                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px]">
+                            {item.image_url ? (
+                              <Image
+                                src={item.image_url}
+                                alt={altText}
+                                fill
+                                sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                                loading={isBelowFold ? 'lazy' : undefined}
+                                className="object-cover"
+                              />
+                            ) : (
+                              <CupPlaceholder tintClass={tint} />
                             )}
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-lg font-bold text-[var(--text-espresso)]">
-                                ₹{Number(item.price).toFixed(2)}
-                              </span>
+
+                            <div className="absolute bottom-2.5 right-2.5 z-10">
                               <AddToCartButton
                                 item={{
                                   menuItemId: item.id,
@@ -155,6 +123,20 @@ export default async function MenuPage() {
                                 }}
                               />
                             </div>
+                          </div>
+
+                          <div className="mt-3">
+                            <h3 className="text-lg font-bold leading-snug text-[var(--text-espresso)]">
+                              {item.name}
+                            </h3>
+                            {item.description && (
+                              <p className="mt-0.5 line-clamp-2 text-base text-[var(--text-muted)]">
+                                {item.description}
+                              </p>
+                            )}
+                            <p className="mt-1 text-base font-bold text-[var(--text-espresso)]">
+                              ₹{Number(item.price).toFixed(2)}
+                            </p>
                           </div>
                         </article>
                       );

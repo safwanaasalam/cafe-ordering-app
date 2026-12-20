@@ -10,7 +10,7 @@ import { SITE_CONFIG } from '@/lib/siteConfig';
 import BrandHeader from '@/components/BrandHeader';
 
 /**
- * Cart and checkout client view with two-column desktop layout and sticky mobile submit bar.
+ * Cart and checkout client view with single-level cards, thin dividers, and sticky mobile submit bar.
  */
 export default function CartClient() {
   const router = useRouter();
@@ -73,10 +73,10 @@ export default function CartClient() {
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-dvh flex-col">
       <BrandHeader />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-8 lg:pb-12">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-32 pt-8 sm:px-6 lg:pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
@@ -117,15 +117,15 @@ export default function CartClient() {
           >
             {/* Left column: Cart items + Pickup/Delivery + Details */}
             <div className="space-y-6">
-              <section className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
-                <h2 className="mb-4 text-xl font-bold text-[var(--text-espresso)]">
+              <section className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+                <h2 className="mb-2 text-xl font-bold text-[var(--text-espresso)]">
                   Items in your cart
                 </h2>
-                <div className="space-y-3">
+                <div className="divide-y divide-[var(--border-warm)]">
                   {items.map((item) => (
                     <div
                       key={item.menuItemId}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-cream)] p-4"
+                      className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-2 last:pb-0"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-base font-bold text-[var(--text-espresso)]">
@@ -169,7 +169,7 @@ export default function CartClient() {
                 </div>
               </section>
 
-              <section className="space-y-5 rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+              <section className="space-y-5 rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
                 <h2 className="text-xl font-bold text-[var(--text-espresso)]">
                   How would you like it?
                 </h2>
@@ -194,7 +194,7 @@ export default function CartClient() {
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 rounded-2xl bg-[var(--tint-sage)] px-4 py-2.5 text-sm font-medium text-[var(--text-espresso)]">
+                  <p className="mt-2.5 text-sm font-medium text-[var(--text-muted)]">
                     {orderType === 'pickup'
                       ? `Pickup at ${SITE_CONFIG.formattedAddress}`
                       : 'Local delivery within our serviceable pincodes'}
@@ -291,7 +291,7 @@ export default function CartClient() {
             </div>
 
             {/* Right column: Order summary */}
-            <aside className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] lg:sticky lg:top-6">
+            <aside className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] sm:p-6 lg:sticky lg:top-6">
               <h2 className="mb-4 text-xl font-bold text-[var(--text-espresso)]">
                 Order Summary
               </h2>

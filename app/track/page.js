@@ -21,18 +21,19 @@ export const metadata = {
  */
 export default function TrackOrderPage() {
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-dvh flex-col">
       <BrandHeader />
 
-      <main className="mx-auto w-full max-w-md flex-1 px-4 py-10">
-        <div className="mb-6">
-          <h1 className="text-3xl font-extrabold text-[var(--text-espresso)]">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
+        <div className="mb-8">
+          <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
             Track <span className="text-[var(--accent-caramel)]">Order</span>
           </h1>
-          <p className="mt-1 text-base text-[var(--text-muted)]">
+          <p className="mt-2 text-base text-[var(--text-muted)]">
             Enter your 10-character order reference to view live updates.
           </p>
         </div>
+
         <TrackOrderClient />
       </main>
 

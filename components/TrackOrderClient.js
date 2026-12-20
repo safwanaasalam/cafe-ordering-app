@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 /**
@@ -25,27 +26,32 @@ export default function TrackOrderClient() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-4 rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-6 shadow-[var(--shadow-card)]"
-    >
+    <form onSubmit={handleSubmit} className="max-w-xl space-y-4">
       <div>
         <label
           htmlFor="orderRef"
-          className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
+          className="mb-2 block text-base font-semibold text-[var(--text-espresso)]"
         >
           Order Reference
         </label>
-        <input
-          id="orderRef"
-          type="text"
-          maxLength={10}
-          required
-          value={refInput}
-          onChange={(e) => setRefInput(e.target.value)}
-          placeholder="e.g. A1B2C3D4E5"
-          className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 font-mono text-base uppercase text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
-        />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            id="orderRef"
+            type="text"
+            maxLength={10}
+            required
+            value={refInput}
+            onChange={(e) => setRefInput(e.target.value)}
+            placeholder="e.g. A1B2C3D4E5"
+            className="min-h-[48px] flex-1 rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-3 font-mono text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+          />
+          <button
+            type="submit"
+            className="min-h-[48px] shrink-0 rounded-full bg-[var(--accent-caramel)] px-7 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+          >
+            Track Order
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -57,12 +63,17 @@ export default function TrackOrderClient() {
         </p>
       )}
 
-      <button
-        type="submit"
-        className="min-h-[48px] w-full rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
-      >
-        Track Order
-      </button>
+      <p className="text-base text-[var(--text-muted)]">
+        Your reference was shown right after checkout. You can also find recent
+        orders on the{' '}
+        <Link
+          href="/menu"
+          className="font-semibold text-[var(--accent-caramel)] no-underline hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+        >
+          menu page
+        </Link>
+        .
+      </p>
     </form>
   );
 }
