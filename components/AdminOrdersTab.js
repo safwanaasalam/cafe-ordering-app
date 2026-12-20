@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Admin Orders tab: lists orders newest first, polls every 20s, and provides
- * expandable details, valid status transitions, and delivery assignment.
+ * Admin Orders tab: lists active orders first and unpaid Placed orders under
+ * "Awaiting payment", polling every 20s with expandable details and status actions.
  */
 export default function AdminOrdersTab() {
   const [orders, setOrders] = useState([]);
@@ -165,12 +165,17 @@ export default function AdminOrdersTab() {
   }
 
   if (loading) {
-    return <p className="text-sm text-stone-600">Loading orders...</p>;
+    return (
+      <p className="text-base text-[var(--text-muted)]">Loading orders...</p>
+    );
   }
 
   if (loadError) {
     return (
-      <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <p
+        role="alert"
+        className="rounded-[var(--radius-card)] border border-red-300 bg-red-50 p-5 text-base text-red-800"
+      >
         {loadError}
       </p>
     );
@@ -178,7 +183,7 @@ export default function AdminOrdersTab() {
 
   if (orders.length === 0) {
     return (
-      <p className="rounded-xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-600">
+      <p className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center text-base text-[var(--text-muted)]">
         No orders yet.
       </p>
     );
@@ -200,45 +205,45 @@ export default function AdminOrdersTab() {
     return (
       <article
         key={order.id}
-        className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs"
+        className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-5 shadow-[var(--shadow-card)]"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-bold text-stone-900">
+              <span className="font-mono text-base font-bold text-[var(--text-espresso)]">
                 #{order.ref}
               </span>
-              <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium capitalize text-stone-800">
+              <span className="rounded-full bg-[var(--tint-sand)] px-3 py-1 text-sm font-medium capitalize text-[var(--text-espresso)]">
                 {order.orderType}
               </span>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+              <span className="rounded-full bg-[var(--tint-peach)] px-3 py-1 text-sm font-bold text-[var(--text-espresso)]">
                 {order.status}
               </span>
               <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                className={`rounded-full px-3 py-1 text-sm font-bold capitalize ${
                   isPaid
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-red-100 text-red-800'
+                    ? 'bg-emerald-100 text-emerald-900'
+                    : 'bg-red-100 text-red-900'
                 }`}
               >
                 Payment: {order.paymentStatus}
               </span>
               {awaitingPaymentOnly && order.paymentDeadline && (
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-950">
                   Time left: {formatTimeLeft(order.paymentDeadline)}
                 </span>
               )}
             </div>
 
-            <p className="text-sm text-stone-800">
-              <span className="font-medium">{order.customerName}</span> ·{' '}
+            <p className="text-base text-[var(--text-espresso)]">
+              <span className="font-bold">{order.customerName}</span> ·{' '}
               <span>{order.customerPhone}</span>
             </p>
 
-            <p className="text-sm font-semibold text-stone-900">
+            <p className="text-base font-bold text-[var(--text-espresso)]">
               Total: ₹{Number(order.total).toFixed(2)}
               {order.assignedToName && (
-                <span className="ml-3 font-normal text-stone-600">
+                <span className="ml-3 font-normal text-[var(--text-muted)]">
                   Assigned: {order.assignedToName}
                 </span>
               )}
@@ -248,20 +253,20 @@ export default function AdminOrdersTab() {
           <button
             type="button"
             onClick={() => toggleExpand(order.id)}
-            className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-[var(--bg-cream)] px-4 text-sm font-semibold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
           >
             {isExpanded ? 'Hide details' : 'Details'}
           </button>
         </div>
 
         {/* Action buttons */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[var(--border-warm)] pt-4">
           {awaitingPaymentOnly ? (
             <button
               type="button"
               disabled={isBusy}
               onClick={() => handleStatusChange(order.id, 'Cancelled')}
-              className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
             >
               Cancel
             </button>
@@ -273,12 +278,12 @@ export default function AdminOrdersTab() {
                     type="button"
                     disabled={isBusy || !isPaid}
                     onClick={() => handleStatusChange(order.id, 'Accepted')}
-                    className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
                     Accept
                   </button>
                   {!isPaid && (
-                    <span className="text-xs font-medium text-amber-800">
+                    <span className="text-sm font-bold text-amber-900">
                       Awaiting payment
                     </span>
                   )}
@@ -286,7 +291,7 @@ export default function AdminOrdersTab() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleStatusChange(order.id, 'Cancelled')}
-                    className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
                   >
                     Reject
                   </button>
@@ -299,12 +304,12 @@ export default function AdminOrdersTab() {
                     type="button"
                     disabled={isBusy || !isPaid}
                     onClick={() => handleStatusChange(order.id, 'Preparing')}
-                    className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
                     Mark Preparing
                   </button>
                   {!isPaid && (
-                    <span className="text-xs font-medium text-amber-800">
+                    <span className="text-sm font-bold text-amber-900">
                       Awaiting payment
                     </span>
                   )}
@@ -312,7 +317,7 @@ export default function AdminOrdersTab() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleStatusChange(order.id, 'Cancelled')}
-                    className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -325,12 +330,12 @@ export default function AdminOrdersTab() {
                     type="button"
                     disabled={isBusy || !isPaid}
                     onClick={() => handleStatusChange(order.id, 'Ready')}
-                    className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
                     Mark Ready
                   </button>
                   {!isPaid && (
-                    <span className="text-xs font-medium text-amber-800">
+                    <span className="text-sm font-bold text-amber-900">
                       Awaiting payment
                     </span>
                   )}
@@ -338,7 +343,7 @@ export default function AdminOrdersTab() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleStatusChange(order.id, 'Cancelled')}
-                    className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -351,12 +356,12 @@ export default function AdminOrdersTab() {
                     type="button"
                     disabled={isBusy || !isPaid}
                     onClick={() => handleStatusChange(order.id, 'Delivered')}
-                    className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
                     Mark Delivered
                   </button>
                   {!isPaid && (
-                    <span className="text-xs font-medium text-amber-800">
+                    <span className="text-sm font-bold text-amber-900">
                       Awaiting payment
                     </span>
                   )}
@@ -364,10 +369,10 @@ export default function AdminOrdersTab() {
               )}
 
               {order.status === 'Ready' && order.orderType === 'delivery' && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <label
                     htmlFor={`assign-${order.id}`}
-                    className="text-xs font-medium text-stone-700"
+                    className="text-sm font-semibold text-[var(--text-espresso)]"
                   >
                     Assign delivery member:
                   </label>
@@ -376,7 +381,7 @@ export default function AdminOrdersTab() {
                     disabled={isBusy || !isPaid}
                     value={order.assignedTo || ''}
                     onChange={(e) => handleAssign(order.id, e.target.value)}
-                    className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900 focus:border-stone-600 focus:outline-none disabled:opacity-50"
+                    className="min-h-[44px] rounded-full border border-[var(--border-warm)] bg-white px-4 py-2 text-sm font-medium text-[var(--text-espresso)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
                     <option value="">Select delivery member</option>
                     {deliveryMembers.map((member) => (
@@ -386,7 +391,7 @@ export default function AdminOrdersTab() {
                     ))}
                   </select>
                   {!isPaid && (
-                    <span className="text-xs font-medium text-amber-800">
+                    <span className="text-sm font-bold text-amber-900">
                       Awaiting payment
                     </span>
                   )}
@@ -399,7 +404,7 @@ export default function AdminOrdersTab() {
         {errorMsg && (
           <p
             role="alert"
-            className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-700"
+            className="mt-3 rounded-2xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800"
           >
             {errorMsg}
           </p>
@@ -407,10 +412,10 @@ export default function AdminOrdersTab() {
 
         {/* Expandable details */}
         {isExpanded && (
-          <div className="mt-4 space-y-3 border-t border-stone-200 pt-3 text-sm text-stone-700">
+          <div className="mt-4 space-y-4 border-t border-[var(--border-warm)] pt-4 text-base text-[var(--text-muted)]">
             {order.orderType === 'delivery' && (
               <div>
-                <p className="text-xs font-semibold uppercase text-stone-500">
+                <p className="text-sm font-bold text-[var(--text-espresso)]">
                   Delivery Address
                 </p>
                 <p className="mt-0.5">
@@ -421,7 +426,7 @@ export default function AdminOrdersTab() {
             )}
 
             <div>
-              <p className="text-xs font-semibold uppercase text-stone-500">
+              <p className="text-sm font-bold text-[var(--text-espresso)]">
                 Items
               </p>
               <ul className="mt-1 space-y-1">
@@ -430,7 +435,7 @@ export default function AdminOrdersTab() {
                     <span>
                       {item.name} × {item.quantity}
                     </span>
-                    <span>
+                    <span className="font-medium text-[var(--text-espresso)]">
                       ₹{(Number(item.unitPrice) * item.quantity).toFixed(2)}
                     </span>
                   </li>
@@ -439,13 +444,13 @@ export default function AdminOrdersTab() {
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase text-stone-500">
+              <p className="text-sm font-bold text-[var(--text-espresso)]">
                 Status History
               </p>
-              <ul className="mt-1 space-y-1 text-xs text-stone-600">
+              <ul className="mt-1 space-y-1 text-sm text-[var(--text-muted)]">
                 {order.history.map((entry, idx) => (
                   <li key={`${entry.status}-${idx}`}>
-                    <span className="font-medium text-stone-800">
+                    <span className="font-semibold text-[var(--text-espresso)]">
                       {entry.status}
                     </span>{' '}
                     · {new Date(entry.changedAt).toLocaleString()}
@@ -464,7 +469,7 @@ export default function AdminOrdersTab() {
     <div className="space-y-8">
       <section className="space-y-4">
         {activeOrders.length === 0 ? (
-          <p className="rounded-xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-600">
+          <p className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center text-base text-[var(--text-muted)]">
             No active paid orders yet.
           </p>
         ) : (
@@ -474,7 +479,7 @@ export default function AdminOrdersTab() {
 
       {awaitingPaymentOrders.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-stone-800">
+          <h2 className="text-2xl font-bold text-[var(--text-espresso)]">
             Awaiting payment
           </h2>
           {awaitingPaymentOrders.map((order) =>

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/lib/supabaseBrowser';
+import { SITE_CONFIG } from '@/lib/siteConfig';
 
 /**
  * Client login form using email/password authentication and role-based redirect.
@@ -58,14 +59,19 @@ export default function LoginClient() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-        <h1 className="mb-4 text-xl font-semibold text-gray-900">Staff Login</h1>
+    <main className="flex min-h-screen items-center justify-center bg-coffee-pattern p-4">
+      <div className="w-full max-w-md rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-7 shadow-[var(--shadow-card)]">
+        <p className="text-sm font-semibold text-[var(--accent-caramel)]">
+          {SITE_CONFIG.name}
+        </p>
+        <h1 className="mt-1 mb-5 text-3xl font-extrabold text-[var(--text-espresso)]">
+          Staff Login
+        </h1>
 
         {error && (
           <p
             role="alert"
-            className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="mb-4 rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-base text-red-800"
           >
             {error}
           </p>
@@ -75,7 +81,7 @@ export default function LoginClient() {
           <div>
             <label
               htmlFor="email"
-              className="mb-1 block text-sm font-medium text-gray-700"
+              className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
             >
               Email
             </label>
@@ -85,14 +91,14 @@ export default function LoginClient() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+              className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             />
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="mb-1 block text-sm font-medium text-gray-700"
+              className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
             >
               Password
             </label>
@@ -102,14 +108,14 @@ export default function LoginClient() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+              className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 disabled:opacity-50"
+            className="min-h-[48px] w-full rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'Sign in'}
           </button>

@@ -6,12 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartProvider';
 import { DELIVERY_FEE } from '@/lib/orderRules';
 import { saveRecentOrderRef } from '@/lib/recentOrders';
-import { CAFE_NAME } from '@/lib/siteConfig';
+import { SITE_CONFIG } from '@/lib/siteConfig';
+import BrandHeader from '@/components/BrandHeader';
 
 /**
- * Cart and checkout page for reviewing items, choosing pickup/delivery, and placing an order.
+ * Cart and checkout client view with two-column desktop layout and sticky mobile submit bar.
  */
-export default function CartPage() {
+export default function CartClient() {
   const router = useRouter();
   const { items, increase, decrease, remove, clear } = useCart();
 
@@ -72,233 +73,292 @@ export default function CartPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <header className="mb-6 flex items-center justify-between border-b border-stone-200 pb-4">
-        <div>
-          <p className="text-sm font-medium text-amber-700">{CAFE_NAME}</p>
-          <h1 className="mt-1 text-2xl font-bold text-stone-900">Your Cart</h1>
-        </div>
-        <Link
-          href="/menu"
-          className="text-sm font-medium text-stone-700 underline hover:text-stone-900"
-        >
-          Back to Menu
-        </Link>
-      </header>
+    <div className="flex min-h-full flex-col">
+      <BrandHeader />
 
-      {items.length === 0 ? (
-        <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
-          <p className="text-base font-medium text-stone-700">
-            Your cart is empty
-          </p>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-8 lg:pb-12">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
+              Your <span className="text-[var(--accent-caramel)]">Cart</span>
+            </h1>
+            <p className="mt-1 text-base text-[var(--text-muted)]">
+              Review your items and choose pickup or local delivery.
+            </p>
+          </div>
           <Link
             href="/menu"
-            className="mt-4 inline-block rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-white px-5 text-base font-semibold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
           >
-            Browse Menu
+            Back to Menu
           </Link>
         </div>
-      ) : (
-        <div className="space-y-6">
-          {/* Cart items list */}
-          <section className="space-y-3">
-            {items.map((item) => (
-              <div
-                key={item.menuItemId}
-                className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-stone-900">{item.name}</p>
-                  <p className="text-sm text-stone-600">
-                    ₹{Number(item.price).toFixed(2)} each
+
+        {items.length === 0 ? (
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-10 text-center shadow-[var(--shadow-card)]">
+            <p className="text-lg font-bold text-[var(--text-espresso)]">
+              Your cart is empty
+            </p>
+            <p className="mt-2 text-base text-[var(--text-muted)]">
+              Add something warm from our menu to get started.
+            </p>
+            <Link
+              href="/menu"
+              className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--accent-caramel)] px-7 text-base font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+            >
+              Browse Menu
+            </Link>
+          </div>
+        ) : (
+          <form
+            id="checkout-form"
+            onSubmit={handleSubmit}
+            className="grid items-start gap-6 lg:grid-cols-[1fr_380px]"
+          >
+            {/* Left column: Cart items + Pickup/Delivery + Details */}
+            <div className="space-y-6">
+              <section className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+                <h2 className="mb-4 text-xl font-bold text-[var(--text-espresso)]">
+                  Items in your cart
+                </h2>
+                <div className="space-y-3">
+                  {items.map((item) => (
+                    <div
+                      key={item.menuItemId}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-cream)] p-4"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-bold text-[var(--text-espresso)]">
+                          {item.name}
+                        </p>
+                        <p className="text-base text-[var(--text-muted)]">
+                          ₹{Number(item.price).toFixed(2)} each
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${item.name}`}
+                          onClick={() => decrease(item.menuItemId)}
+                          className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-warm)] bg-white text-lg font-bold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                        >
+                          −
+                        </button>
+                        <span className="min-w-7 text-center text-base font-bold text-[var(--text-espresso)]">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Increase ${item.name}`}
+                          onClick={() => increase(item.menuItemId)}
+                          className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent-caramel)] text-lg font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => remove(item.menuItemId)}
+                          className="ml-1 inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-5 rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)]">
+                <h2 className="text-xl font-bold text-[var(--text-espresso)]">
+                  How would you like it?
+                </h2>
+
+                <div>
+                  <span className="mb-2 block text-base font-medium text-[var(--text-espresso)]">
+                    Order Type
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 rounded-full border border-[var(--border-warm)] bg-[var(--bg-cream)] p-1.5">
+                    {['pickup', 'delivery'].map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setOrderType(type)}
+                        className={`min-h-[44px] rounded-full px-4 py-2 text-base font-bold capitalize transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] ${
+                          orderType === type
+                            ? 'bg-[var(--accent-caramel)] text-white shadow-xs'
+                            : 'text-[var(--text-espresso)] hover:bg-white'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 rounded-2xl bg-[var(--tint-sage)] px-4 py-2.5 text-sm font-medium text-[var(--text-espresso)]">
+                    {orderType === 'pickup'
+                      ? `Pickup at ${SITE_CONFIG.formattedAddress}`
+                      : 'Local delivery within our serviceable pincodes'}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label={`Decrease ${item.name}`}
-                    onClick={() => decrease(item.menuItemId)}
-                    className="flex h-8 w-8 items-center justify-center rounded-md border border-stone-300 text-sm font-semibold text-stone-800 hover:bg-stone-100"
-                  >
-                    -
-                  </button>
-                  <span className="w-6 text-center text-sm font-medium">
-                    {item.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Increase ${item.name}`}
-                    onClick={() => increase(item.menuItemId)}
-                    className="flex h-8 w-8 items-center justify-center rounded-md border border-stone-300 text-sm font-semibold text-stone-800 hover:bg-stone-100"
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => remove(item.menuItemId)}
-                    className="ml-2 text-xs font-medium text-red-600 hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ))}
-          </section>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="customerName"
+                      className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
+                    >
+                      Name
+                    </label>
+                    <input
+                      id="customerName"
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Your full name"
+                      className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                    />
+                  </div>
 
-          {/* Order summary */}
-          <section className="rounded-xl border border-stone-200 bg-white p-4">
-            <h2 className="mb-3 text-base font-semibold text-stone-900">
-              Order Summary
-            </h2>
-            <div className="space-y-1.5 text-sm text-stone-700">
-              {items.map((item) => (
-                <div key={item.menuItemId} className="flex justify-between">
-                  <span>
-                    {item.name} × {item.quantity}
-                  </span>
-                  <span>
-                    ₹{(Number(item.price) * item.quantity).toFixed(2)}
-                  </span>
+                  <div>
+                    <label
+                      htmlFor="customerPhone"
+                      className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
+                    >
+                      Phone (10 digits)
+                    </label>
+                    <input
+                      id="customerPhone"
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="9876543210"
+                      className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                    />
+                  </div>
                 </div>
-              ))}
-              <div className="border-t border-stone-200 pt-2 flex justify-between">
-                <span>Subtotal (estimate)</span>
-                <span>₹{subtotal.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Delivery fee (estimate)</span>
-                <span>₹{estimatedDeliveryFee.toFixed(2)}</span>
-              </div>
-              <div className="border-t border-stone-200 pt-2 flex justify-between text-base font-semibold text-stone-900">
-                <span>Total (estimate)</span>
-                <span>₹{estimatedTotal.toFixed(2)}</span>
-              </div>
+
+                {orderType === 'delivery' && (
+                  <div className="space-y-4">
+                    <div>
+                      <label
+                        htmlFor="deliveryAddress"
+                        className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
+                      >
+                        Delivery Address
+                      </label>
+                      <textarea
+                        id="deliveryAddress"
+                        required
+                        rows={2}
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        placeholder="House/flat number, street, landmark"
+                        className="min-h-[72px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="deliveryPincode"
+                        className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
+                      >
+                        Pincode
+                      </label>
+                      <input
+                        id="deliveryPincode"
+                        type="text"
+                        required
+                        value={deliveryPincode}
+                        onChange={(e) => setDeliveryPincode(e.target.value)}
+                        placeholder={`e.g. ${SITE_CONFIG.address.postalCode}`}
+                        className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {error && (
+                  <p
+                    role="alert"
+                    className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-base font-medium text-red-800"
+                  >
+                    {error}
+                  </p>
+                )}
+              </section>
             </div>
-          </section>
 
-          {/* Checkout form */}
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-4 rounded-xl border border-stone-200 bg-white p-4"
-          >
-            <div>
-              <span className="mb-2 block text-sm font-medium text-stone-800">
-                Order Type
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                {['pickup', 'delivery'].map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setOrderType(type)}
-                    className={`rounded-lg border px-3 py-2 text-sm font-medium capitalize transition ${
-                      orderType === type
-                        ? 'border-stone-900 bg-stone-900 text-white'
-                        : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'
-                    }`}
-                  >
-                    {type}
-                  </button>
+            {/* Right column: Order summary */}
+            <aside className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] lg:sticky lg:top-6">
+              <h2 className="mb-4 text-xl font-bold text-[var(--text-espresso)]">
+                Order Summary
+              </h2>
+              <div className="space-y-2.5 text-base text-[var(--text-muted)]">
+                {items.map((item) => (
+                  <div key={item.menuItemId} className="flex justify-between gap-2">
+                    <span>
+                      {item.name} × {item.quantity}
+                    </span>
+                    <span className="font-medium text-[var(--text-espresso)]">
+                      ₹{(Number(item.price) * item.quantity).toFixed(2)}
+                    </span>
+                  </div>
                 ))}
+                <div className="flex justify-between border-t border-[var(--border-warm)] pt-3">
+                  <span>Subtotal (estimate)</span>
+                  <span className="font-medium text-[var(--text-espresso)]">
+                    ₹{subtotal.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Delivery fee (estimate)</span>
+                  <span className="font-medium text-[var(--text-espresso)]">
+                    ₹{estimatedDeliveryFee.toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-[var(--border-warm)] pt-3 text-lg font-bold text-[var(--text-espresso)]">
+                  <span>Total (estimate)</span>
+                  <span>₹{estimatedTotal.toFixed(2)}</span>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label
-                htmlFor="customerName"
-                className="mb-1 block text-sm font-medium text-stone-800"
+              <button
+                type="submit"
+                disabled={submitting}
+                className="mt-6 hidden min-h-[48px] w-full rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50 lg:block"
               >
-                Name
-              </label>
-              <input
-                id="customerName"
-                type="text"
-                required
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Your full name"
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
-              />
-            </div>
+                {submitting ? 'Placing Order...' : 'Place Order'}
+              </button>
+            </aside>
+          </form>
+        )}
+      </main>
 
+      {/* Sticky Place Order bar on mobile */}
+      {items.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border-warm)] bg-[var(--bg-surface)]/95 px-4 py-3 shadow-[var(--shadow-float)] backdrop-blur-xs lg:hidden">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
             <div>
-              <label
-                htmlFor="customerPhone"
-                className="mb-1 block text-sm font-medium text-stone-800"
-              >
-                Phone (10 digits)
-              </label>
-              <input
-                id="customerPhone"
-                type="tel"
-                required
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="9876543210"
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
-              />
+              <p className="text-sm text-[var(--text-muted)]">
+                Total (estimate)
+              </p>
+              <p className="text-lg font-bold text-[var(--text-espresso)]">
+                ₹{estimatedTotal.toFixed(2)}
+              </p>
             </div>
-
-            {orderType === 'delivery' && (
-              <>
-                <div>
-                  <label
-                    htmlFor="deliveryAddress"
-                    className="mb-1 block text-sm font-medium text-stone-800"
-                  >
-                    Delivery Address
-                  </label>
-                  <textarea
-                    id="deliveryAddress"
-                    required
-                    rows={2}
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="House/flat number, street, landmark"
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="deliveryPincode"
-                    className="mb-1 block text-sm font-medium text-stone-800"
-                  >
-                    Pincode
-                  </label>
-                  <input
-                    id="deliveryPincode"
-                    type="text"
-                    required
-                    value={deliveryPincode}
-                    onChange={(e) => setDeliveryPincode(e.target.value)}
-                    placeholder="e.g. 560001"
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
-                  />
-                </div>
-              </>
-            )}
-
             <button
               type="submit"
+              form="checkout-form"
               disabled={submitting}
-              className="w-full rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:opacity-50"
+              className="min-h-[48px] flex-1 max-w-xs rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
             >
               {submitting ? 'Placing Order...' : 'Place Order'}
             </button>
-
-            {error && (
-              <p
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-              >
-                {error}
-              </p>
-            )}
-          </form>
+          </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

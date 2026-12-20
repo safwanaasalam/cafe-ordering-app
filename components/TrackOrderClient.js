@@ -27,12 +27,12 @@ export default function TrackOrderClient() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-xs"
+      className="space-y-4 rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-6 shadow-[var(--shadow-card)]"
     >
       <div>
         <label
           htmlFor="orderRef"
-          className="mb-1 block text-sm font-medium text-stone-800"
+          className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
         >
           Order Reference
         </label>
@@ -44,14 +44,14 @@ export default function TrackOrderClient() {
           value={refInput}
           onChange={(e) => setRefInput(e.target.value)}
           placeholder="e.g. A1B2C3D4E5"
-          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 font-mono text-sm uppercase text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+          className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 font-mono text-base uppercase text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
         />
       </div>
 
       {error && (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-base text-red-800"
         >
           {error}
         </p>
@@ -59,7 +59,7 @@ export default function TrackOrderClient() {
 
       <button
         type="submit"
-        className="w-full rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+        className="min-h-[48px] w-full rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
       >
         Track Order
       </button>

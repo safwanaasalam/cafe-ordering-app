@@ -42,14 +42,17 @@ export default function PaymentCountdown({ paymentDeadline, onExpire }) {
     return (
       <div
         role="alert"
-        className="rounded-xl border border-red-200 bg-red-50 p-4 text-center"
+        className="rounded-[var(--radius-card)] border border-red-300 bg-red-50 p-5 text-center"
       >
-        <p className="text-sm font-semibold text-red-700">
+        <span className="inline-flex rounded-full bg-red-200 px-3 py-1 text-sm font-bold text-red-900">
+          Expired
+        </span>
+        <p className="mt-2 text-base font-bold text-red-900">
           This order has expired
         </p>
         <Link
           href="/menu"
-          className="mt-3 inline-block rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800"
+          className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-6 text-base font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
         >
           Back to Menu
         </Link>
@@ -58,8 +61,11 @@ export default function PaymentCountdown({ paymentDeadline, onExpire }) {
   }
 
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
-      Pay within {formatRemaining(remainingMs)}
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-[var(--tint-sand)] px-4 py-3.5 text-base font-bold text-[var(--text-espresso)]">
+      <span>Pay within {formatRemaining(remainingMs)}</span>
+      <span className="rounded-full bg-amber-200 px-3 py-0.5 text-sm font-bold text-amber-950">
+        Pending
+      </span>
     </div>
   );
 }

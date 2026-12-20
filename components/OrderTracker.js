@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CAFE_NAME } from '@/lib/siteConfig';
+import BrandHeader from '@/components/BrandHeader';
 import PaymentCountdown from '@/components/PaymentCountdown';
 
 const DELIVERY_STEPS = [
@@ -15,6 +15,21 @@ const DELIVERY_STEPS = [
 ];
 
 const PICKUP_STEPS = ['Placed', 'Accepted', 'Preparing', 'Ready', 'Delivered'];
+
+const PAYMENT_BADGE_MAP = {
+  paid: {
+    label: 'Paid',
+    classes: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+  },
+  failed: {
+    label: 'Failed',
+    classes: 'bg-red-100 text-red-900 border-red-300',
+  },
+  pending: {
+    label: 'Pending',
+    classes: 'bg-amber-100 text-amber-950 border-amber-300',
+  },
+};
 
 /**
  * Client component that fetches and polls an order's live status every 15 seconds.
@@ -72,172 +87,197 @@ export default function OrderTracker({ orderRef }) {
     };
   }, [orderRef]);
 
-  if (loading) {
-    return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-8">
-        <p className="text-sm text-stone-600">Loading order details...</p>
-      </main>
-    );
-  }
-
-  if (notFound) {
-    return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-8">
-        <div className="rounded-xl border border-stone-200 bg-white p-6 text-center">
-          <h1 className="text-xl font-bold text-stone-900">Order not found</h1>
-          <p className="mt-2 text-sm text-stone-600">
-            We couldn&apos;t find an order with reference {orderRef}.
-          </p>
-          <Link
-            href="/menu"
-            className="mt-4 inline-block rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800"
-          >
-            Back to Menu
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
-  if (error && !order) {
-    return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-8">
-        <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </p>
-      </main>
-    );
-  }
-
-  const steps = order.orderType === 'pickup' ? PICKUP_STEPS : DELIVERY_STEPS;
-  const currentStepIndex = steps.indexOf(order.status);
+  const paymentBadge =
+    PAYMENT_BADGE_MAP[order?.paymentStatus] ?? PAYMENT_BADGE_MAP.pending;
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <header className="mb-6 flex items-center justify-between border-b border-stone-200 pb-4">
-        <div>
-          <p className="text-sm font-medium text-amber-700">{CAFE_NAME}</p>
-          <h1 className="mt-1 text-2xl font-bold text-stone-900">
-            Order #{order.ref}
-          </h1>
-        </div>
-        <Link
-          href="/menu"
-          className="text-sm font-medium text-stone-700 underline hover:text-stone-900"
-        >
-          Order Again
-        </Link>
-      </header>
+    <div className="flex min-h-full flex-col">
+      <BrandHeader maxWidthClass="max-w-2xl" />
 
-      <div className="space-y-6">
-        {order.status === 'Placed' &&
-          order.paymentStatus !== 'paid' &&
-          order.paymentDeadline && (
-            <PaymentCountdown paymentDeadline={order.paymentDeadline} />
-          )}
-
-        {/* Progress tracker or Cancelled banner */}
-        <section className="rounded-xl border border-stone-200 bg-white p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-stone-900">
-              Order Status
-            </h2>
-            <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium capitalize text-stone-700">
-              {order.orderType}
-            </span>
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
+        {loading ? (
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center text-base text-[var(--text-muted)]">
+            Loading order details...
           </div>
-
-          {order.status === 'Cancelled' ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-center">
-              <p className="text-base font-semibold text-red-700">Cancelled</p>
-              <p className="mt-1 text-xs text-red-600">
-                This order has been cancelled.
-              </p>
-            </div>
-          ) : (
-            <ol className="space-y-2.5">
-              {steps.map((step, index) => {
-                const isCompleted = index <= currentStepIndex;
-                const isCurrent = index === currentStepIndex;
-                return (
-                  <li key={step} className="flex items-center gap-3">
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                        isCompleted
-                          ? 'bg-stone-900 text-white'
-                          : 'border border-stone-300 bg-white text-stone-400'
-                      }`}
-                    >
-                      {index + 1}
-                    </span>
-                    <span
-                      className={`text-sm ${
-                        isCurrent
-                          ? 'font-semibold text-stone-900'
-                          : isCompleted
-                            ? 'text-stone-800'
-                            : 'text-stone-400'
-                      }`}
-                    >
-                      {step}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
-
-        {/* Items & Totals */}
-        <section className="rounded-xl border border-stone-200 bg-white p-4">
-          <h2 className="mb-3 text-base font-semibold text-stone-900">Items</h2>
-          <div className="space-y-2 text-sm text-stone-700">
-            {order.items.map((item, idx) => (
-              <div key={`${item.name}-${idx}`} className="flex justify-between">
-                <span>
-                  {item.name} × {item.quantity}
-                </span>
-                <span>
-                  ₹{(Number(item.unitPrice) * item.quantity).toFixed(2)}
-                </span>
+        ) : notFound ? (
+          <div className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center shadow-[var(--shadow-card)]">
+            <h1 className="text-2xl font-bold text-[var(--text-espresso)]">
+              Order not found
+            </h1>
+            <p className="mt-2 text-base text-[var(--text-muted)]">
+              We couldn&apos;t find an order with reference {orderRef}.
+            </p>
+            <Link
+              href="/menu"
+              className="mt-5 inline-flex min-h-[48px] items-center rounded-full bg-[var(--accent-caramel)] px-6 text-base font-bold text-white hover:bg-[var(--accent-caramel-hover)]"
+            >
+              Back to Menu
+            </Link>
+          </div>
+        ) : error && !order ? (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-card)] border border-red-300 bg-red-50 p-5 text-base text-red-800"
+          >
+            {error}
+          </p>
+        ) : (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="text-3xl font-extrabold text-[var(--text-espresso)]">
+                  Order{' '}
+                  <span className="font-mono text-[var(--accent-caramel)]">
+                    #{order.ref}
+                  </span>
+                </h1>
               </div>
-            ))}
-            <div className="border-t border-stone-200 pt-2 flex justify-between">
-              <span>Subtotal</span>
-              <span>₹{Number(order.subtotal).toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Delivery fee</span>
-              <span>₹{Number(order.deliveryFee).toFixed(2)}</span>
-            </div>
-            <div className="border-t border-stone-200 pt-2 flex justify-between text-base font-semibold text-stone-900">
-              <span>Total</span>
-              <span>₹{Number(order.total).toFixed(2)}</span>
-            </div>
-            <div className="flex items-center justify-between pt-2 text-sm text-stone-700">
-              <span>Payment status</span>
-              <span className="font-semibold text-stone-900">
-                {order.paymentStatus === 'paid'
-                  ? 'Paid'
-                  : order.paymentStatus === 'failed'
-                    ? 'Failed'
-                    : 'Pending'}
-              </span>
-            </div>
-          </div>
-
-          {order.paymentStatus !== 'paid' && order.status !== 'Cancelled' && (
-            <div className="mt-4 border-t border-stone-200 pt-3">
               <Link
-                href={`/pay/${order.ref}`}
-                className="inline-block w-full rounded-lg bg-stone-900 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-stone-800"
+                href="/menu"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-white px-5 text-base font-semibold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)]"
               >
-                Complete payment
+                Order Again
               </Link>
             </div>
-          )}
-        </section>
-      </div>
-    </main>
+
+            {order.status === 'Placed' &&
+              order.paymentStatus !== 'paid' &&
+              order.paymentDeadline && (
+                <PaymentCountdown paymentDeadline={order.paymentDeadline} />
+              )}
+
+            {/* Progress tracker or Cancelled banner */}
+            <section className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-5 shadow-[var(--shadow-card)]">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-bold text-[var(--text-espresso)]">
+                  Order Status
+                </h2>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-[var(--tint-sand)] px-3 py-1 text-sm font-semibold capitalize text-[var(--text-espresso)]">
+                    {order.orderType}
+                  </span>
+                  <span
+                    className={`rounded-full border px-3 py-1 text-sm font-bold ${paymentBadge.classes}`}
+                  >
+                    {paymentBadge.label}
+                  </span>
+                </div>
+              </div>
+
+              {order.status === 'Cancelled' ? (
+                <div className="rounded-2xl border border-red-300 bg-red-50 p-5 text-center">
+                  <span className="inline-flex rounded-full bg-red-200 px-3 py-1 text-sm font-bold text-red-900">
+                    Cancelled
+                  </span>
+                  <p className="mt-2 text-base font-bold text-red-800">
+                    This order has been cancelled.
+                  </p>
+                </div>
+              ) : (
+                <ol className="space-y-3">
+                  {(order.orderType === 'pickup'
+                    ? PICKUP_STEPS
+                    : DELIVERY_STEPS
+                  ).map((step, index, arr) => {
+                    const currentStepIndex = arr.indexOf(order.status);
+                    const isCompleted = index <= currentStepIndex;
+                    const isCurrent = index === currentStepIndex;
+                    return (
+                      <li
+                        key={step}
+                        className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${
+                          isCurrent ? 'bg-[var(--tint-peach)]' : ''
+                        }`}
+                      >
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                            isCurrent
+                              ? 'bg-[var(--accent-caramel)] text-white'
+                              : isCompleted
+                                ? 'bg-[#2B1B12] text-white'
+                                : 'border border-[var(--border-warm)] bg-white text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {index + 1}
+                        </span>
+                        <span
+                          className={`text-base ${
+                            isCurrent
+                              ? 'font-bold text-[var(--text-espresso)]'
+                              : isCompleted
+                                ? 'font-medium text-[var(--text-espresso)]'
+                                : 'text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {step}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+
+            {/* Items & Totals */}
+            <section className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-5 shadow-[var(--shadow-card)]">
+              <h2 className="mb-3 text-xl font-bold text-[var(--text-espresso)]">
+                Items
+              </h2>
+              <div className="space-y-2 text-base text-[var(--text-muted)]">
+                {order.items.map((item, idx) => (
+                  <div
+                    key={`${item.name}-${idx}`}
+                    className="flex justify-between"
+                  >
+                    <span>
+                      {item.name} × {item.quantity}
+                    </span>
+                    <span className="font-medium text-[var(--text-espresso)]">
+                      ₹{(Number(item.unitPrice) * item.quantity).toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+                <div className="flex justify-between border-t border-[var(--border-warm)] pt-3">
+                  <span>Subtotal</span>
+                  <span className="font-medium text-[var(--text-espresso)]">
+                    ₹{Number(order.subtotal).toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Delivery fee</span>
+                  <span className="font-medium text-[var(--text-espresso)]">
+                    ₹{Number(order.deliveryFee).toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between border-t border-[var(--border-warm)] pt-3 text-lg font-bold text-[var(--text-espresso)]">
+                  <span>Total</span>
+                  <span>₹{Number(order.total).toFixed(2)}</span>
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <span>Payment status</span>
+                  <span
+                    className={`rounded-full border px-3 py-0.5 text-sm font-bold ${paymentBadge.classes}`}
+                  >
+                    {paymentBadge.label}
+                  </span>
+                </div>
+              </div>
+
+              {order.paymentStatus !== 'paid' &&
+                order.status !== 'Cancelled' && (
+                  <div className="mt-5 border-t border-[var(--border-warm)] pt-4">
+                    <Link
+                      href={`/pay/${order.ref}`}
+                      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[var(--accent-caramel)] px-6 text-base font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+                    >
+                      Complete payment
+                    </Link>
+                  </div>
+                )}
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }

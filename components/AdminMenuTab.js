@@ -184,21 +184,21 @@ export default function AdminMenuTab() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Add item form */}
       <form
         onSubmit={handleAddSubmit}
-        className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 shadow-xs"
+        className="space-y-4 rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-5 shadow-[var(--shadow-card)]"
       >
-        <h2 className="text-base font-semibold text-stone-900">
+        <h2 className="text-xl font-bold text-[var(--text-espresso)]">
           Add Menu Item
         </h2>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="add-name"
-              className="mb-1 block text-xs font-medium text-stone-700"
+              className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
             >
               Name
             </label>
@@ -209,14 +209,14 @@ export default function AdminMenuTab() {
               value={addForm.name}
               onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
               placeholder="Cappuccino"
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
+              className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             />
           </div>
 
           <div>
             <label
               htmlFor="add-category"
-              className="mb-1 block text-xs font-medium text-stone-700"
+              className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
             >
               Category
             </label>
@@ -229,14 +229,14 @@ export default function AdminMenuTab() {
                 setAddForm({ ...addForm, category: e.target.value })
               }
               placeholder="Coffee"
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
+              className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             />
           </div>
 
           <div>
             <label
               htmlFor="add-price"
-              className="mb-1 block text-xs font-medium text-stone-700"
+              className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
             >
               Price (₹)
             </label>
@@ -251,14 +251,14 @@ export default function AdminMenuTab() {
                 setAddForm({ ...addForm, price: e.target.value })
               }
               placeholder="150"
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
+              className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             />
           </div>
 
           <div>
             <label
               htmlFor="add-image"
-              className="mb-1 block text-xs font-medium text-stone-700"
+              className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
             >
               Image URL (optional)
             </label>
@@ -270,7 +270,7 @@ export default function AdminMenuTab() {
                 setAddForm({ ...addForm, imageUrl: e.target.value })
               }
               placeholder="https://..."
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
+              className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             />
           </div>
         </div>
@@ -278,7 +278,7 @@ export default function AdminMenuTab() {
         <div>
           <label
             htmlFor="add-description"
-            className="mb-1 block text-xs font-medium text-stone-700"
+            className="mb-1.5 block text-base font-medium text-[var(--text-espresso)]"
           >
             Description
           </label>
@@ -290,14 +290,14 @@ export default function AdminMenuTab() {
               setAddForm({ ...addForm, description: e.target.value })
             }
             placeholder="Espresso with steamed milk foam"
-            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-500 focus:border-stone-600 focus:outline-none"
+            className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
           />
         </div>
 
         {addError && (
           <p
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
           >
             {addError}
           </p>
@@ -306,7 +306,7 @@ export default function AdminMenuTab() {
         <button
           type="submit"
           disabled={adding}
-          className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+          className="min-h-[48px] rounded-full bg-[var(--accent-caramel)] px-7 py-2.5 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
         >
           {adding ? 'Adding...' : 'Add Item'}
         </button>
@@ -314,13 +314,18 @@ export default function AdminMenuTab() {
 
       {/* Menu items list */}
       {loading ? (
-        <p className="text-sm text-stone-600">Loading menu items...</p>
+        <p className="text-base text-[var(--text-muted)]">
+          Loading menu items...
+        </p>
       ) : loadError ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-[var(--radius-card)] border border-red-300 bg-red-50 p-5 text-base text-red-800"
+        >
           {loadError}
         </p>
       ) : items.length === 0 ? (
-        <p className="rounded-xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-600">
+        <p className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center text-base text-[var(--text-muted)]">
           No menu items yet.
         </p>
       ) : (
@@ -333,7 +338,7 @@ export default function AdminMenuTab() {
             return (
               <article
                 key={item.id}
-                className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs"
+                className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-5 shadow-[var(--shadow-card)]"
               >
                 {isEditing ? (
                   <form
@@ -349,7 +354,7 @@ export default function AdminMenuTab() {
                           setEditForm({ ...editForm, name: e.target.value })
                         }
                         aria-label="Edit item name"
-                        className="w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900"
+                        className="min-h-[44px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-3 py-2 text-base text-[var(--text-espresso)]"
                       />
                       <input
                         type="text"
@@ -359,7 +364,7 @@ export default function AdminMenuTab() {
                           setEditForm({ ...editForm, category: e.target.value })
                         }
                         aria-label="Edit category"
-                        className="w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900"
+                        className="min-h-[44px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-3 py-2 text-base text-[var(--text-espresso)]"
                       />
                       <input
                         type="number"
@@ -371,7 +376,7 @@ export default function AdminMenuTab() {
                           setEditForm({ ...editForm, price: e.target.value })
                         }
                         aria-label="Edit price"
-                        className="w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900"
+                        className="min-h-[44px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-3 py-2 text-base text-[var(--text-espresso)]"
                       />
                       <input
                         type="url"
@@ -381,7 +386,7 @@ export default function AdminMenuTab() {
                         }
                         placeholder="Image URL (optional)"
                         aria-label="Edit image URL"
-                        className="w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-500"
+                        className="min-h-[44px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-3 py-2 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)]"
                       />
                     </div>
                     <input
@@ -395,13 +400,13 @@ export default function AdminMenuTab() {
                       }
                       placeholder="Description"
                       aria-label="Edit description"
-                      className="w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-500"
+                      className="min-h-[44px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-3 py-2 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)]"
                     />
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="submit"
                         disabled={isBusy}
-                        className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] disabled:opacity-50"
                       >
                         Save
                       </button>
@@ -409,7 +414,7 @@ export default function AdminMenuTab() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => setEditingId(null)}
-                        className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-white px-5 text-sm font-semibold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)]"
                       >
                         Cancel
                       </button>
@@ -419,38 +424,38 @@ export default function AdminMenuTab() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold text-stone-900">
+                        <h3 className="text-lg font-bold text-[var(--text-espresso)]">
                           {item.name}
                         </h3>
-                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
+                        <span className="rounded-full bg-[var(--tint-sand)] px-3 py-0.5 text-sm font-medium text-[var(--text-espresso)]">
                           {item.category}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                          className={`rounded-full px-3 py-0.5 text-sm font-bold ${
                             item.is_active
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-stone-200 text-stone-700'
+                              ? 'bg-emerald-100 text-emerald-900'
+                              : 'bg-stone-200 text-[var(--text-espresso)]'
                           }`}
                         >
                           {item.is_active ? 'Active' : 'Disabled'}
                         </span>
                       </div>
                       {item.description && (
-                        <p className="mt-1 text-sm text-stone-600">
+                        <p className="mt-1 text-base text-[var(--text-muted)]">
                           {item.description}
                         </p>
                       )}
-                      <p className="mt-1 text-sm font-semibold text-stone-900">
+                      <p className="mt-1.5 text-base font-bold text-[var(--text-espresso)]">
                         ₹{Number(item.price).toFixed(2)}
                       </p>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={isBusy}
                         onClick={() => startEdit(item)}
-                        className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-white px-4 text-sm font-semibold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                       >
                         Edit
                       </button>
@@ -458,7 +463,7 @@ export default function AdminMenuTab() {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleToggleActive(item)}
-                        className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-[var(--bg-cream)] px-4 text-sm font-semibold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                       >
                         {item.is_active ? 'Disable' : 'Enable'}
                       </button>
@@ -469,7 +474,7 @@ export default function AdminMenuTab() {
                 {errMsg && (
                   <p
                     role="alert"
-                    className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-700"
+                    className="mt-3 rounded-2xl border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-800"
                   >
                     {errMsg}
                   </p>

@@ -1,11 +1,18 @@
-import { Geist, Geist_Mono } from 'next/font/google';
+import { DM_Sans, Geist_Mono, Poppins } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/components/CartProvider';
 import { SITE_CONFIG, SITE_URL } from '@/lib/siteConfig';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const dmSans = DM_Sans({
+  variable: '--font-dm-sans',
   subsets: ['latin'],
+  weight: ['400', '500', '700'],
+});
+
+const poppins = Poppins({
+  variable: '--font-poppins',
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
 });
 
 const geistMono = Geist_Mono({
@@ -34,9 +41,9 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${dmSans.variable} ${poppins.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#faf6f0] text-stone-900">
+      <body className="min-h-full flex flex-col bg-[var(--bg-cream)] text-[var(--text-espresso)] text-base">
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

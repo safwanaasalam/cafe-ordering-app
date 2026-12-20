@@ -1,20 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf6f0;
-  --foreground: #1c1917;
+  /* Core palette */
+  --bg-cream: #FBF7F2;
+  --bg-surface: #FFFFFF;
+  --text-espresso: #2B1B12;
+  --text-muted: #5C4738;
+  --accent-caramel: #8B5E3C;
+  --accent-caramel-hover: #734C30;
+  --border-warm: #E8DDD1;
+
+  /* Category pastel tints */
+  --tint-peach: #FCEEE3;
+  --tint-sage: #EAF2E7;
+  --tint-blush: #FBE9EC;
+  --tint-sand: #F6EFE2;
+
+  /* Radii & shadows */
+  --radius-card: 24px;
+  --radius-input: 16px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 4px 20px -4px rgba(43, 27, 18, 0.08);
+  --shadow-float: 0 12px 30px -6px rgba(43, 27, 18, 0.28);
+
+  --background: var(--bg-cream);
+  --foreground: var(--text-espresso);
   color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-dm-sans);
+  --font-heading: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  background-color: var(--bg-cream);
+  color: var(--text-espresso);
+  font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-poppins), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Subtle warm coffee-bean dot pattern for hero/page accents */
+.bg-coffee-pattern {
+  background-image: radial-gradient(rgba(139, 94, 60, 0.07) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
 }

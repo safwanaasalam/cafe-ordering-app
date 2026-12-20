@@ -111,33 +111,33 @@ export default function DeliveryDashboard({ staffName }) {
     return (
       <article
         key={order.id}
-        className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs"
+        className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-5 shadow-[var(--shadow-card)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-sm font-bold text-stone-900">
+          <span className="font-mono text-base font-bold text-[var(--text-espresso)]">
             #{order.ref}
           </span>
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+          <span className="rounded-full bg-[var(--tint-peach)] px-3 py-1 text-sm font-bold text-[var(--text-espresso)]">
             {order.status}
           </span>
         </div>
 
-        <div className="mt-2 space-y-1 text-sm text-stone-800">
-          <p className="font-medium">{order.customerName}</p>
+        <div className="mt-3 space-y-1.5 text-base text-[var(--text-espresso)]">
+          <p className="font-bold">{order.customerName}</p>
           <p>
             <a
               href={`tel:${order.customerPhone}`}
-              className="font-medium text-amber-800 underline hover:text-amber-900"
+              className="inline-flex min-h-[44px] items-center font-semibold text-[var(--accent-caramel)] underline hover:text-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             >
               {order.customerPhone}
             </a>
           </p>
           {order.deliveryAddress && (
-            <p className="text-stone-700">{order.deliveryAddress}</p>
+            <p className="text-[var(--text-muted)]">{order.deliveryAddress}</p>
           )}
         </div>
 
-        <ul className="mt-3 space-y-1 border-t border-stone-100 pt-2 text-sm text-stone-700">
+        <ul className="mt-3 space-y-1 border-t border-[var(--border-warm)] pt-3 text-base text-[var(--text-muted)]">
           {order.items.map((item, idx) => (
             <li key={`${item.name}-${idx}`}>
               {item.name} × {item.quantity}
@@ -145,12 +145,12 @@ export default function DeliveryDashboard({ staffName }) {
           ))}
         </ul>
 
-        <p className="mt-2 text-sm font-semibold text-stone-900">
+        <p className="mt-3 text-lg font-bold text-[var(--text-espresso)]">
           Total: ₹{Number(order.total).toFixed(2)}
         </p>
 
         {!isPaid && order.status !== 'Delivered' && (
-          <p className="mt-2 text-xs font-medium text-amber-800">
+          <p className="mt-2 text-sm font-bold text-amber-900">
             Awaiting payment
           </p>
         )}
@@ -160,7 +160,7 @@ export default function DeliveryDashboard({ staffName }) {
             type="button"
             disabled={isBusy || !isPaid}
             onClick={() => handleStatusUpdate(order.id, 'Out for Delivery')}
-            className="mt-3 w-full rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+            className="mt-4 min-h-[48px] w-full rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
           >
             {isBusy ? 'Updating...' : 'Start delivery'}
           </button>
@@ -171,7 +171,7 @@ export default function DeliveryDashboard({ staffName }) {
             type="button"
             disabled={isBusy || !isPaid}
             onClick={() => handleStatusUpdate(order.id, 'Delivered')}
-            className="mt-3 w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="mt-4 min-h-[48px] w-full rounded-full bg-emerald-700 px-6 py-3 text-base font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
           >
             {isBusy ? 'Updating...' : 'Mark delivered'}
           </button>
@@ -180,7 +180,7 @@ export default function DeliveryDashboard({ staffName }) {
         {errMsg && (
           <p
             role="alert"
-            className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-700"
+            className="mt-3 rounded-2xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800"
           >
             {errMsg}
           </p>
@@ -190,35 +190,44 @@ export default function DeliveryDashboard({ staffName }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 pb-4">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-warm)] pb-5">
         <div>
-          <p className="text-sm font-medium text-amber-700">{CAFE_NAME}</p>
-          <h1 className="mt-1 text-2xl font-bold text-stone-900">
+          <p className="text-sm font-semibold text-[var(--accent-caramel)]">
+            {CAFE_NAME}
+          </p>
+          <h1 className="mt-1 text-3xl font-extrabold text-[var(--text-espresso)]">
             Delivery area
           </h1>
-          <p className="text-sm text-stone-600">Signed in as {staffName}</p>
+          <p className="text-base text-[var(--text-muted)]">
+            Signed in as {staffName}
+          </p>
         </div>
         <LogoutButton />
       </header>
 
       {loading ? (
-        <p className="text-sm text-stone-600">Loading assigned orders...</p>
+        <p className="text-base text-[var(--text-muted)]">
+          Loading assigned orders...
+        </p>
       ) : loadError ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-[var(--radius-card)] border border-red-300 bg-red-50 p-5 text-base text-red-800"
+        >
           {loadError}
         </p>
       ) : orders.length === 0 ? (
-        <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
-          <p className="text-sm font-medium text-stone-700">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-10 text-center shadow-[var(--shadow-card)]">
+          <p className="text-base font-medium text-[var(--text-muted)]">
             No deliveries assigned to you right now.
           </p>
         </div>
       ) : (
         <div className="space-y-8">
-          <section className="space-y-3">
+          <section className="space-y-4">
             {activeOrders.length === 0 ? (
-              <p className="rounded-xl border border-stone-200 bg-white p-4 text-center text-sm text-stone-600">
+              <p className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-6 text-center text-base text-[var(--text-muted)]">
                 No active deliveries right now.
               </p>
             ) : (
@@ -227,8 +236,8 @@ export default function DeliveryDashboard({ staffName }) {
           </section>
 
           {completedOrders.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-stone-800">
+            <section className="space-y-4">
+              <h2 className="text-2xl font-bold text-[var(--text-espresso)]">
                 Completed
               </h2>
               {completedOrders.map(renderOrderCard)}

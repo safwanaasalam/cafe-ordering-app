@@ -4,19 +4,27 @@ import Link from 'next/link';
 import { useCart } from '@/components/CartProvider';
 
 /**
- * Floating action button linking to /cart with the current item count.
+ * Floating pill cart bar showing item count, subtotal, and link to /cart.
  */
 export default function FloatingCartButton() {
-  const { totalItems } = useCart();
+  const { items, totalItems } = useCart();
+  const subtotal = items.reduce(
+    (sum, item) => sum + Number(item.price) * item.quantity,
+    0
+  );
 
   return (
     <Link
       href="/cart"
-      className="fixed bottom-5 right-5 z-20 flex items-center gap-2 rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-stone-800"
+      className="fixed bottom-5 right-5 z-20 inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[#2B1B12] px-5 py-3 text-base font-semibold text-white shadow-[var(--shadow-float)] transition hover:bg-[#3F291C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
     >
-      <span>Cart</span>
-      <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-stone-950">
-        {totalItems}
+      <span>
+        {totalItems === 0
+          ? 'Cart · 0 items'
+          : `${totalItems} ${totalItems === 1 ? 'item' : 'items'} · ₹${subtotal.toFixed(0)}`}
+      </span>
+      <span className="rounded-full bg-[var(--accent-caramel)] px-3 py-1 text-sm font-bold text-white">
+        View cart
       </span>
     </Link>
   );
