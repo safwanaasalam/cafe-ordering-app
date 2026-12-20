@@ -207,11 +207,28 @@ export default function OrderTracker({ orderRef }) {
               <span>Total</span>
               <span>₹{Number(order.total).toFixed(2)}</span>
             </div>
-            <div className="flex justify-between pt-1 text-xs text-stone-500">
+            <div className="flex items-center justify-between pt-2 text-sm text-stone-700">
               <span>Payment status</span>
-              <span className="capitalize">{order.paymentStatus}</span>
+              <span className="font-semibold text-stone-900">
+                {order.paymentStatus === 'paid'
+                  ? 'Paid'
+                  : order.paymentStatus === 'failed'
+                    ? 'Failed'
+                    : 'Pending'}
+              </span>
             </div>
           </div>
+
+          {order.paymentStatus !== 'paid' && order.status !== 'Cancelled' && (
+            <div className="mt-4 border-t border-stone-200 pt-3">
+              <Link
+                href={`/pay/${order.ref}`}
+                className="inline-block w-full rounded-lg bg-stone-900 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-stone-800"
+              >
+                Complete payment
+              </Link>
+            </div>
+          )}
         </section>
       </div>
     </main>

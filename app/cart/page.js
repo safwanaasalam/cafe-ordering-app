@@ -62,7 +62,7 @@ export default function CartPage() {
       }
 
       clear();
-      router.push(`/order/${data.ref}`);
+      router.push(`/pay/${data.ref}`);
     } catch {
       setError('Network error while placing order. Please try again.');
       setSubmitting(false);

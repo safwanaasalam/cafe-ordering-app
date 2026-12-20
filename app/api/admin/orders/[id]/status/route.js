@@ -33,7 +33,7 @@ export async function PATCH(request, { params }) {
 
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
-      .select('id, status, order_type')
+      .select('id, status, order_type, payment_status')
       .eq('id', id)
       .maybeSingle();
 
@@ -49,6 +49,10 @@ export async function PATCH(request, { params }) {
         `Cannot transition order from "${order.status}" to "${status}"`,
         409
       );
+    }
+
+    if (status === 'Accepted' && order.payment_status !== 'paid') {
+      return errorResponse('Payment is not completed for this order', 409);
     }
 
     if (status === 'Out for Delivery' && order.order_type !== 'delivery') {
