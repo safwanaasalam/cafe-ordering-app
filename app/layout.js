@@ -1,7 +1,7 @@
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/components/CartProvider';
-import { CAFE_NAME } from '@/lib/siteConfig';
+import { SITE_CONFIG, SITE_URL } from '@/lib/siteConfig';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -14,8 +14,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: CAFE_NAME,
-  description: `Order fresh food and drinks from ${CAFE_NAME}`,
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_CONFIG.name,
+    template: `%s | ${SITE_CONFIG.name}`,
+  },
+  description: SITE_CONFIG.description,
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: SITE_URL,
+    siteName: SITE_CONFIG.name,
+    title: SITE_CONFIG.name,
+    description: SITE_CONFIG.description,
+  },
 };
 
 export default function RootLayout({ children }) {

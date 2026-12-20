@@ -1,5 +1,13 @@
 import OrderTracker from '@/components/OrderTracker';
 
+export const metadata = {
+  title: 'Order Status',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 /**
  * Order tracking page that awaits dynamic route params and renders the live tracker.
  */

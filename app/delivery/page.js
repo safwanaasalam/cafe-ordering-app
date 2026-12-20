@@ -2,6 +2,14 @@ import { redirect } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
 import DeliveryDashboard from '@/components/DeliveryDashboard';
 
+export const metadata = {
+  title: 'Delivery',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 /**
  * Server-protected delivery staff page.
  */
