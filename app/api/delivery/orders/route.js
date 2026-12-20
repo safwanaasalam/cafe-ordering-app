@@ -15,9 +15,10 @@ export async function GET() {
     const { data: orders, error } = await supabaseAdmin
       .from('orders')
       .select(
-        'id, public_ref, customer_name, customer_phone, delivery_address, total, status, order_items(item_name, quantity)'
+        'id, public_ref, customer_name, customer_phone, delivery_address, total, status, payment_status, order_items(item_name, quantity)'
       )
       .eq('assigned_to', user.id)
+      .eq('payment_status', 'paid')
       .in('status', DELIVERY_VISIBLE_STATUSES)
       .order('created_at', { ascending: false });
 
@@ -37,6 +38,7 @@ export async function GET() {
       })),
       total: Number(order.total),
       status: order.status,
+      paymentStatus: order.payment_status,
     }));
 
     return Response.json({ orders: formattedOrders });

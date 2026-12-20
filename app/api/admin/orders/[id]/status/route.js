@@ -1,5 +1,9 @@
 import { requireRole } from '@/lib/auth';
-import { isValidTransition } from '@/lib/orderRules';
+import {
+  isPaymentSatisfiedForAction,
+  isValidTransition,
+  UNPAID_ORDER_ERROR,
+} from '@/lib/orderRules';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, errorResponse, serverError } from '@/lib/apiResponse';
 import {
@@ -51,8 +55,8 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    if (status === 'Accepted' && order.payment_status !== 'paid') {
-      return errorResponse('Payment is not completed for this order', 409);
+    if (!isPaymentSatisfiedForAction(order.payment_status, status)) {
+      return errorResponse(UNPAID_ORDER_ERROR, 409);
     }
 
     if (status === 'Out for Delivery' && order.order_type !== 'delivery') {

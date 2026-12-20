@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartProvider';
 import { DELIVERY_FEE } from '@/lib/orderRules';
+import { saveRecentOrderRef } from '@/lib/recentOrders';
 import { CAFE_NAME } from '@/lib/siteConfig';
 
 /**
@@ -61,6 +62,7 @@ export default function CartPage() {
         return;
       }
 
+      saveRecentOrderRef(data.ref);
       clear();
       router.push(`/pay/${data.ref}`);
     } catch {

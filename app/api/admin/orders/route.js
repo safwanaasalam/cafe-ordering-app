@@ -1,6 +1,8 @@
 import { requireRole } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { serverError } from '@/lib/apiResponse';
+import { expireIfUnpaid } from '@/lib/orderExpiry';
+import { getPaymentDeadline } from '@/lib/orderRules';
 import { handleAuthError } from '@/lib/routeHelpers';
 
 /**
@@ -10,7 +12,7 @@ export async function GET() {
   try {
     await requireRole(['admin']);
 
-    const { data: orders, error: ordersError } = await supabaseAdmin
+    let { data: orders, error: ordersError } = await supabaseAdmin
       .from('orders')
       .select(
         'id, public_ref, customer_name, customer_phone, order_type, delivery_address, delivery_pincode, subtotal, delivery_fee, total, status, payment_status, assigned_to, created_at, order_items(id, menu_item_id, item_name, unit_price, quantity), order_status_history(status, changed_at, changed_by_label)'
@@ -19,6 +21,26 @@ export async function GET() {
 
     if (ordersError) {
       throw ordersError;
+    }
+
+    // Lazily expire any unpaid Placed orders past the payment window
+    const unpaidPlaced = (orders ?? []).filter(
+      (o) => o.status === 'Placed' && o.payment_status !== 'paid'
+    );
+    if (unpaidPlaced.length > 0) {
+      const results = await Promise.all(unpaidPlaced.map(expireIfUnpaid));
+      if (results.some((r) => r.expired)) {
+        const refreshed = await supabaseAdmin
+          .from('orders')
+          .select(
+            'id, public_ref, customer_name, customer_phone, order_type, delivery_address, delivery_pincode, subtotal, delivery_fee, total, status, payment_status, assigned_to, created_at, order_items(id, menu_item_id, item_name, unit_price, quantity), order_status_history(status, changed_at, changed_by_label)'
+          )
+          .order('created_at', { ascending: false });
+        if (refreshed.error) {
+          throw refreshed.error;
+        }
+        orders = refreshed.data;
+      }
     }
 
     const assignedIds = [
@@ -59,6 +81,7 @@ export async function GET() {
         ? (driverNameMap.get(order.assigned_to) ?? null)
         : null,
       createdAt: order.created_at,
+      paymentDeadline: getPaymentDeadline(order.created_at),
       items: (order.order_items ?? []).map((item) => ({
         id: item.id,
         menuItemId: item.menu_item_id,

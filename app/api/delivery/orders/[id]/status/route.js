@@ -1,4 +1,8 @@
 import { requireRole } from '@/lib/auth';
+import {
+  isPaymentSatisfiedForAction,
+  UNPAID_ORDER_ERROR,
+} from '@/lib/orderRules';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, errorResponse, serverError } from '@/lib/apiResponse';
 import {
@@ -32,7 +36,7 @@ export async function PATCH(request, { params }) {
 
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
-      .select('id, status, assigned_to')
+      .select('id, status, assigned_to, payment_status')
       .eq('id', id)
       .maybeSingle();
 
@@ -45,6 +49,10 @@ export async function PATCH(request, { params }) {
 
     if (order.assigned_to !== user.id) {
       return errorResponse('Forbidden: order is not assigned to you', 403);
+    }
+
+    if (!isPaymentSatisfiedForAction(order.payment_status, status)) {
+      return errorResponse(UNPAID_ORDER_ERROR, 409);
     }
 
     const isAllowedMove =

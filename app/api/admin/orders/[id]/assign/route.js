@@ -1,4 +1,8 @@
 import { requireRole } from '@/lib/auth';
+import {
+  isPaymentSatisfiedForAction,
+  UNPAID_ORDER_ERROR,
+} from '@/lib/orderRules';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, errorResponse, serverError } from '@/lib/apiResponse';
 import {
@@ -31,7 +35,7 @@ export async function PATCH(request, { params }) {
 
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
-      .select('id, order_type, status')
+      .select('id, order_type, status, payment_status')
       .eq('id', id)
       .maybeSingle();
 
@@ -51,6 +55,10 @@ export async function PATCH(request, { params }) {
         'Cancelled and Delivered orders cannot be reassigned',
         409
       );
+    }
+
+    if (!isPaymentSatisfiedForAction(order.payment_status)) {
+      return errorResponse(UNPAID_ORDER_ERROR, 409);
     }
 
     const { data: deliveryProfile, error: profileError } = await supabaseAdmin

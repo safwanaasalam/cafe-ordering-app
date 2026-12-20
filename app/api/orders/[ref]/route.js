@@ -1,5 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, errorResponse, serverError } from '@/lib/apiResponse';
+import { expireIfUnpaid } from '@/lib/orderExpiry';
+import { getPaymentDeadline } from '@/lib/orderRules';
 
 /**
  * Handles GET /api/orders/[ref] to return safe public order details, items, and status history.
@@ -30,6 +32,8 @@ export async function GET(_request, { params }) {
       return errorResponse('Order not found', 404);
     }
 
+    const { order: currentOrder } = await expireIfUnpaid(order);
+
     const [
       { data: orderItems, error: itemsError },
       { data: statusHistory, error: historyError },
@@ -37,11 +41,11 @@ export async function GET(_request, { params }) {
       supabaseAdmin
         .from('order_items')
         .select('item_name, unit_price, quantity')
-        .eq('order_id', order.id),
+        .eq('order_id', currentOrder.id),
       supabaseAdmin
         .from('order_status_history')
         .select('status, changed_at')
-        .eq('order_id', order.id)
+        .eq('order_id', currentOrder.id)
         .order('changed_at', { ascending: true }),
     ]);
 
@@ -64,16 +68,17 @@ export async function GET(_request, { params }) {
     }));
 
     return Response.json({
-      ref: order.public_ref,
-      status: order.status,
-      paymentStatus: order.payment_status,
-      orderType: order.order_type,
-      customerName: order.customer_name,
-      deliveryAddress: order.delivery_address,
-      subtotal: Number(order.subtotal),
-      deliveryFee: Number(order.delivery_fee),
-      total: Number(order.total),
-      createdAt: order.created_at,
+      ref: currentOrder.public_ref,
+      status: currentOrder.status,
+      paymentStatus: currentOrder.payment_status,
+      orderType: currentOrder.order_type,
+      customerName: currentOrder.customer_name,
+      deliveryAddress: currentOrder.delivery_address,
+      subtotal: Number(currentOrder.subtotal),
+      deliveryFee: Number(currentOrder.delivery_fee),
+      total: Number(currentOrder.total),
+      createdAt: currentOrder.created_at,
+      paymentDeadline: getPaymentDeadline(currentOrder.created_at),
       items,
       history,
     });

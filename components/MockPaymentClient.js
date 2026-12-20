@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CAFE_NAME } from '@/lib/siteConfig';
+import PaymentCountdown from '@/components/PaymentCountdown';
 
 /**
  * Simulated payment page for test mode; updates payment status via POST /api/payments/mock.
@@ -15,6 +16,7 @@ export default function MockPaymentClient({ orderRef }) {
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState('');
   const [failedNotice, setFailedNotice] = useState(false);
+  const [expired, setExpired] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -138,10 +140,21 @@ export default function MockPaymentClient({ orderRef }) {
 
       <div
         role="status"
-        className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900"
+        className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900"
       >
         TEST MODE: no real payment is taken.
       </div>
+
+      {order.status === 'Placed' &&
+        order.paymentStatus !== 'paid' &&
+        order.paymentDeadline && (
+          <div className="mb-6">
+            <PaymentCountdown
+              paymentDeadline={order.paymentDeadline}
+              onExpire={() => setExpired(true)}
+            />
+          </div>
+        )}
 
       <section className="mb-6 rounded-xl border border-stone-200 bg-white p-4">
         <h2 className="mb-3 text-base font-semibold text-stone-900">
@@ -189,7 +202,7 @@ export default function MockPaymentClient({ orderRef }) {
             View Order Status
           </Link>
         </section>
-      ) : (
+      ) : expired ? null : (
         <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
           {failedNotice && (
             <div

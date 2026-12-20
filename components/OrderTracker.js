@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CAFE_NAME } from '@/lib/siteConfig';
+import PaymentCountdown from '@/components/PaymentCountdown';
 
 const DELIVERY_STEPS = [
   'Placed',
@@ -129,6 +130,12 @@ export default function OrderTracker({ orderRef }) {
       </header>
 
       <div className="space-y-6">
+        {order.status === 'Placed' &&
+          order.paymentStatus !== 'paid' &&
+          order.paymentDeadline && (
+            <PaymentCountdown paymentDeadline={order.paymentDeadline} />
+          )}
+
         {/* Progress tracker or Cancelled banner */}
         <section className="rounded-xl border border-stone-200 bg-white p-4">
           <div className="mb-3 flex items-center justify-between">

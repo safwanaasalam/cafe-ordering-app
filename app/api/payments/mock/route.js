@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, errorResponse, serverError } from '@/lib/apiResponse';
+import { expireIfUnpaid } from '@/lib/orderExpiry';
 import { parseJsonBody } from '@/lib/routeHelpers';
 
 const RESULT_TO_PAYMENT_STATUS = {
@@ -37,7 +38,7 @@ export async function POST(request) {
     const normalizedRef = ref.toUpperCase();
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
-      .select('id, public_ref, status, payment_status')
+      .select('id, public_ref, status, payment_status, created_at')
       .eq('public_ref', normalizedRef)
       .maybeSingle();
 
@@ -48,11 +49,19 @@ export async function POST(request) {
       return errorResponse('Order not found', 404);
     }
 
-    if (order.status === 'Cancelled') {
+    const { expired, order: currentOrder } = await expireIfUnpaid(order);
+    if (expired) {
+      return errorResponse(
+        'Payment window expired. Please place a new order',
+        409
+      );
+    }
+
+    if (currentOrder.status === 'Cancelled') {
       return errorResponse('Cancelled orders cannot be paid', 409);
     }
 
-    if (order.payment_status === 'paid') {
+    if (currentOrder.payment_status === 'paid') {
       return errorResponse('Order is already paid', 409);
     }
 
@@ -60,14 +69,14 @@ export async function POST(request) {
     const { error: updateError } = await supabaseAdmin
       .from('orders')
       .update({ payment_status: nextPaymentStatus })
-      .eq('id', order.id);
+      .eq('id', currentOrder.id);
 
     if (updateError) {
       throw updateError;
     }
 
     return Response.json({
-      ref: order.public_ref,
+      ref: currentOrder.public_ref,
       paymentStatus: nextPaymentStatus,
     });
   } catch (error) {
