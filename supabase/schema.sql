@@ -71,3 +71,140 @@ grant select, insert, update, delete on table
   order_items,
   order_status_history
 to service_role;
+
+-- Atomic order creation: inserts order, order_items, and initial Placed history in one transaction
+create or replace function create_order_with_items(
+  p_public_ref text,
+  p_customer_name text,
+  p_customer_phone text,
+  p_order_type text,
+  p_delivery_address text,
+  p_delivery_pincode text,
+  p_subtotal numeric,
+  p_delivery_fee numeric,
+  p_total numeric,
+  p_items jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order_id uuid;
+begin
+  insert into orders (
+    public_ref,
+    customer_name,
+    customer_phone,
+    order_type,
+    delivery_address,
+    delivery_pincode,
+    subtotal,
+    delivery_fee,
+    total,
+    status
+  )
+  values (
+    p_public_ref,
+    p_customer_name,
+    p_customer_phone,
+    p_order_type,
+    p_delivery_address,
+    p_delivery_pincode,
+    p_subtotal,
+    p_delivery_fee,
+    p_total,
+    'Placed'
+  )
+  returning id into v_order_id;
+
+  insert into order_items (
+    order_id,
+    menu_item_id,
+    item_name,
+    unit_price,
+    quantity
+  )
+  select
+    v_order_id,
+    (item->>'menu_item_id')::uuid,
+    item->>'item_name',
+    (item->>'unit_price')::numeric(8,2),
+    (item->>'quantity')::int
+  from jsonb_array_elements(p_items) as item;
+
+  insert into order_status_history (
+    order_id,
+    status,
+    changed_by_label
+  )
+  values (
+    v_order_id,
+    'Placed',
+    'Customer'
+  );
+
+  return v_order_id;
+end;
+$$;
+
+revoke all on function create_order_with_items(
+  text, text, text, text, text, text, numeric, numeric, numeric, jsonb
+) from public, anon, authenticated;
+
+grant execute on function create_order_with_items(
+  text, text, text, text, text, text, numeric, numeric, numeric, jsonb
+) to service_role;
+
+-- Atomic status transition: checks expected status, updates order, and inserts history in one transaction
+create or replace function update_order_status_with_history(
+  p_order_id uuid,
+  p_expected_status text,
+  p_new_status text,
+  p_changed_by uuid,
+  p_changed_by_label text,
+  p_payment_status text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_updated_id uuid;
+begin
+  update orders
+  set
+    status = p_new_status,
+    payment_status = coalesce(p_payment_status, payment_status)
+  where id = p_order_id
+    and status = p_expected_status
+  returning id into v_updated_id;
+
+  if v_updated_id is null then
+    raise exception 'Order status conflict' using errcode = 'P0002';
+  end if;
+
+  insert into order_status_history (
+    order_id,
+    status,
+    changed_by,
+    changed_by_label
+  )
+  values (
+    p_order_id,
+    p_new_status,
+    p_changed_by,
+    p_changed_by_label
+  );
+end;
+$$;
+
+revoke all on function update_order_status_with_history(
+  uuid, text, text, uuid, text, text
+) from public, anon, authenticated;
+
+grant execute on function update_order_status_with_history(
+  uuid, text, text, uuid, text, text
+) to service_role;

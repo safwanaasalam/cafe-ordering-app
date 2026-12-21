@@ -145,32 +145,10 @@ export async function POST(request) {
     // 5. Generate a random public reference
     const ref = crypto.randomBytes(5).toString('hex').toUpperCase();
 
-    // 6. Insert order, order items (snapshots), and initial status history
-    const { data: order, error: orderError } = await supabaseAdmin
-      .from('orders')
-      .insert({
-        public_ref: ref,
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        order_type: orderType,
-        delivery_address: deliveryAddress,
-        delivery_pincode: deliveryPincode,
-        subtotal,
-        delivery_fee: deliveryFee,
-        total,
-        status: 'Placed',
-      })
-      .select('id')
-      .single();
-
-    if (orderError) {
-      throw orderError;
-    }
-
+    // 6. Atomically insert order, order items (snapshots), and initial status history
     const orderItemRows = items.map((item) => {
       const menuItem = menuItemMap.get(item.menuItemId);
       return {
-        order_id: order.id,
         menu_item_id: menuItem.id,
         item_name: menuItem.name,
         unit_price: Number(menuItem.price),
@@ -178,24 +156,24 @@ export async function POST(request) {
       };
     });
 
-    const { error: itemsError } = await supabaseAdmin
-      .from('order_items')
-      .insert(orderItemRows);
+    const { error: createError } = await supabaseAdmin.rpc(
+      'create_order_with_items',
+      {
+        p_public_ref: ref,
+        p_customer_name: customerName,
+        p_customer_phone: customerPhone,
+        p_order_type: orderType,
+        p_delivery_address: deliveryAddress,
+        p_delivery_pincode: deliveryPincode,
+        p_subtotal: subtotal,
+        p_delivery_fee: deliveryFee,
+        p_total: total,
+        p_items: orderItemRows,
+      }
+    );
 
-    if (itemsError) {
-      throw itemsError;
-    }
-
-    const { error: historyError } = await supabaseAdmin
-      .from('order_status_history')
-      .insert({
-        order_id: order.id,
-        status: 'Placed',
-        changed_by_label: 'Customer',
-      });
-
-    if (historyError) {
-      throw historyError;
+    if (createError) {
+      throw createError;
     }
 
     // 7. Return order summary

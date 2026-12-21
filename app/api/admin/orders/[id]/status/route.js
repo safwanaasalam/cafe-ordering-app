@@ -77,26 +77,25 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    const { error: updateError } = await supabaseAdmin
-      .from('orders')
-      .update({ status })
-      .eq('id', order.id);
+    const { error: rpcError } = await supabaseAdmin.rpc(
+      'update_order_status_with_history',
+      {
+        p_order_id: order.id,
+        p_expected_status: order.status,
+        p_new_status: status,
+        p_changed_by: user.id,
+        p_changed_by_label: name,
+      }
+    );
 
-    if (updateError) {
-      throw updateError;
-    }
-
-    const { error: historyError } = await supabaseAdmin
-      .from('order_status_history')
-      .insert({
-        order_id: order.id,
-        status,
-        changed_by: user.id,
-        changed_by_label: name,
-      });
-
-    if (historyError) {
-      throw historyError;
+    if (rpcError) {
+      if (
+        rpcError.code === 'P0002' ||
+        rpcError.message?.includes('Order status conflict')
+      ) {
+        return errorResponse('Order status has changed. Please refresh.', 409);
+      }
+      throw rpcError;
     }
 
     return Response.json({ id: order.id, status });

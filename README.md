@@ -143,6 +143,8 @@ order_status_history (id, order_id → orders, status,
 
 Relationships: an order has many `order_items` and many `order_status_history` rows, and may be assigned to one delivery `profile`. Item name and price are **copied** into `order_items` at order time, so later menu edits never change past orders.
 
+Order creation and status changes run inside Postgres functions, so a failed write can't leave a partial order or a status without its history.
+
 ---
 
 ## API routes
@@ -179,6 +181,7 @@ Errors are returned as JSON `{ "error": "message" }` with consistent status code
 - **Payment window:** an unpaid order expires after 10 minutes and is cancelled with a "System (payment timeout)" history entry. Expiry runs lazily when the order or admin list is loaded.
 - **Accountability:** every status change stores who made it and when (`changed_by`, `changed_by_label`, `changed_at`).
 - **Secrets** live in environment variables. `.env.local` is git-ignored; only `.env.example` (empty values) is committed.
+- Rate limiting on the public tracking endpoint is a next hardening step. References are 10 random hex characters.
 
 ---
 
