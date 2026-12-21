@@ -29,13 +29,13 @@ from (
     ('Strawberry Milkshake', 'Cold Beverages', 'Thick and creamy milkshake blended with sweet strawberry flavour.', 160.00, '/menu/strawberry-milkshake.jpg', true),
 
     -- Snacks
-    ('Chicken Nuggets', 'Snacks', 'Bite-sized crispy chicken pieces served with a dipping sauce.', 160.00, 'https://images.unsplash.com/photo-1562967914-608f82629710?w=600', true),
+    ('Chicken Nuggets', 'Snacks', 'Bite-sized crispy chicken pieces served with a dipping sauce.', 160.00, '/menu/chicken-nuggets.jpg', true),
     ('French Fries', 'Snacks', 'Crispy and salted', 90.00, '/menu/french-fries.jpg', true),
     ('Veg Sandwich', 'Snacks', 'Grilled with cheese', 110.00, '/menu/veg-sandwich.jpg', true),
 
     -- Desserts
     ('Brownie', 'Desserts', 'Warm chocolate brownie', 100.00, '/menu/brownie.jpg', true),
-    ('Classic Cheesecake', 'Desserts', 'Smooth and creamy baked cheesecake on a buttery biscuit base', 180.00, 'https://images.unsplash.com/photo-1533134242443-d4fd215305ad?w=600', true)
+    ('Classic Cheesecake', 'Desserts', 'Smooth and creamy baked cheesecake on a buttery biscuit base', 180.00, '/menu/classic-cheesecake.jpg', true)
 ) as v(name, category, description, price, image_url, is_active)
 where not exists (
   select 1 from menu_items m where m.name = v.name

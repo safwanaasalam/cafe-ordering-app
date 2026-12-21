@@ -8,6 +8,8 @@ All menu item photos are from [Unsplash](https://unsplash.com) under the [Unspla
 | `public/menu/brownie.jpg` | Brownie | Ella Olsson | https://unsplash.com/photos/baked-cake-uG1jwfpCRhg |
 | `public/menu/cappuccino.jpg` | Cappuccino | nameless 3791 | https://unsplash.com/photos/a-cup-of-coffee-with-latte-art-on-a-saucer-5nYLHK68TLM |
 | `public/menu/caramel-latte.jpg` | Caramel Latte | engin akyurt | https://unsplash.com/photos/white-ceramic-mug-on-white-ceramic-saucer-vy4QXBZzTZk |
+| `public/menu/chicken-nuggets.jpg` | Chicken Nuggets | Léo Roza | https://unsplash.com/photos/fried-chicken-with-dip-P_z_xlMGuEk |
+| `public/menu/classic-cheesecake.jpg` | Classic Cheesecake | Mink Mingle | https://unsplash.com/photos/slice-blueberry-cheesecake-pie-on-white-ceramic-plate-LGNxQzYmeUk |
 | `public/menu/coffee.jpg` | Coffee | Denis Żak | https://unsplash.com/photos/a-white-mug-filled-with-coffee-on-a-white-surface-xIcg61GWav8 |
 | `public/menu/cold-coffee.jpg` | Cold Coffee | Demi DeHerrera | https://unsplash.com/photos/glass-cup-filled-with-ice-latte-on-tabletop-L-sm1B4L1Ns |
 | `public/menu/french-fries.jpg` | French Fries | Pixzolo Photography | https://unsplash.com/photos/fries-and-ketchup-8YBHgP0WrEo |
