@@ -61,3 +61,13 @@ alter table service_pincodes enable row level security;
 alter table orders enable row level security;
 alter table order_items enable row level security;
 alter table order_status_history enable row level security;
+
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table
+  profiles,
+  menu_items,
+  service_pincodes,
+  orders,
+  order_items,
+  order_status_history
+to service_role;

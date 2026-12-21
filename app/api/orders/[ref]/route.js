@@ -19,7 +19,7 @@ export async function GET(_request, { params }) {
     const { data: order, error: orderError } = await supabaseAdmin
       .from('orders')
       .select(
-        'id, public_ref, status, payment_status, order_type, customer_name, delivery_address, subtotal, delivery_fee, total, created_at'
+        'id, public_ref, status, payment_status, order_type, subtotal, delivery_fee, total, created_at'
       )
       .eq('public_ref', normalizedRef)
       .maybeSingle();
@@ -72,8 +72,6 @@ export async function GET(_request, { params }) {
       status: currentOrder.status,
       paymentStatus: currentOrder.payment_status,
       orderType: currentOrder.order_type,
-      customerName: currentOrder.customer_name,
-      deliveryAddress: currentOrder.delivery_address,
       subtotal: Number(currentOrder.subtotal),
       deliveryFee: Number(currentOrder.delivery_fee),
       total: Number(currentOrder.total),
