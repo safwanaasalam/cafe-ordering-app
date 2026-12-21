@@ -102,9 +102,19 @@ export default function MockPaymentClient({ orderRef }) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <div className="max-w-2xl">
           {loading ? (
-            <p className="text-base text-[var(--text-muted)]">
-              Loading payment details...
-            </p>
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center shadow-[var(--shadow-card)]"
+            >
+              <span
+                aria-hidden="true"
+                className="mb-3 h-7 w-7 animate-spin rounded-full border-3 border-[var(--border-warm)] border-t-[var(--accent-caramel)]"
+              />
+              <p className="text-base font-medium text-[var(--text-muted)]">
+                Loading payment details…
+              </p>
+            </div>
           ) : notFound ? (
             <div className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-white p-8 text-center shadow-[var(--shadow-card)]">
               <h1 className="text-2xl font-bold text-[var(--text-espresso)]">

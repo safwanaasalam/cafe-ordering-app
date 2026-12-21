@@ -23,6 +23,7 @@ export default function CartClient() {
   const [deliveryPincode, setDeliveryPincode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   const subtotal = items.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
@@ -33,6 +34,7 @@ export default function CartClient() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitting || redirecting) return;
     setError('');
     setSubmitting(true);
 
@@ -63,6 +65,7 @@ export default function CartClient() {
         return;
       }
 
+      setRedirecting(true);
       saveRecentOrderRef(data.ref);
       clear();
       router.push(`/pay/${data.ref}`);
@@ -94,7 +97,24 @@ export default function CartClient() {
           </Link>
         </div>
 
-        {items.length === 0 ? (
+        {redirecting ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-10 text-center shadow-[var(--shadow-card)]"
+          >
+            <span
+              aria-hidden="true"
+              className="mb-3 h-7 w-7 animate-spin rounded-full border-3 border-[var(--border-warm)] border-t-[var(--accent-caramel)]"
+            />
+            <p className="text-lg font-bold text-[var(--text-espresso)]">
+              Placing your order…
+            </p>
+            <p className="mt-1 text-base text-[var(--text-muted)]">
+              Taking you to payment.
+            </p>
+          </div>
+        ) : items.length === 0 ? (
           <div className="rounded-[var(--radius-card)] border border-[var(--border-warm)] bg-[var(--bg-surface)] p-10 text-center shadow-[var(--shadow-card)]">
             <p className="text-lg font-bold text-[var(--text-espresso)]">
               Your cart is empty
@@ -326,10 +346,10 @@ export default function CartClient() {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || redirecting}
                 className="mt-6 hidden min-h-[48px] w-full rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50 lg:block"
               >
-                {submitting ? 'Placing Order...' : 'Place Order'}
+                {submitting || redirecting ? 'Placing Order...' : 'Place Order'}
               </button>
             </aside>
           </form>
@@ -337,7 +357,7 @@ export default function CartClient() {
       </main>
 
       {/* Sticky Place Order bar on mobile */}
-      {items.length > 0 && (
+      {!redirecting && items.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border-warm)] bg-[var(--bg-surface)]/95 px-4 py-3 shadow-[var(--shadow-float)] backdrop-blur-xs lg:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
             <div>
@@ -351,10 +371,10 @@ export default function CartClient() {
             <button
               type="submit"
               form="checkout-form"
-              disabled={submitting}
+              disabled={submitting || redirecting}
               className="min-h-[48px] flex-1 max-w-xs rounded-full bg-[var(--accent-caramel)] px-6 py-3 text-base font-bold text-white transition hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
             >
-              {submitting ? 'Placing Order...' : 'Place Order'}
+              {submitting || redirecting ? 'Placing Order...' : 'Place Order'}
             </button>
           </div>
         </div>
