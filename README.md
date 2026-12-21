@@ -65,24 +65,27 @@ The assignment allows a stack other than Express when the choice is explained. N
 
 ## Run locally
 
-**Prerequisites:** Node.js (LTS), Git, a free Supabase project.
+**You need:** [Node.js](https://nodejs.org) (LTS version), [Git](https://git-scm.com), and a free [Supabase](https://supabase.com) account. Allow about 15 minutes.
 
-1. **Clone and install**
-   ```bash
-   git clone https://github.com/safwanaasalam/cafe-ordering-app.git
-   cd cafe-ordering-app
-   npm install
-   ```
+### Step 1: Download the code
+```bash
+git clone https://github.com/safwanaasalam/cafe-ordering-app.git
+cd cafe-ordering-app
+npm install
+```
 
-2. **Create the database.** In Supabase open **SQL Editor** and run, in order:
-   1. `supabase/schema.sql` (tables, RLS, and grants for the server role)
-   2. `supabase/seed.sql` (sample menu items and serviceable pincodes)
+### Step 2: Create your own database
+1. Sign in at supabase.com and click **New project**. Choose any name, set a database password, and pick the nearest region. Wait about 2 minutes for it to finish.
+2. In the left menu open **SQL Editor** and click **New query**.
+3. Open the file `supabase/schema.sql` from this repo, copy **everything**, paste it into the editor and click **Run**. Expect "Success. No rows returned."
+4. Click **New query** again, paste the contents of `supabase/seed.sql` and click **Run**. This adds the sample menu and delivery pincodes.
 
-3. **Create the two staff users.** In Supabase go to **Authentication → Users → Add user**, tick **Auto Confirm User**, and create:
-   - `admin@cafe.test` / `admin@1234`
-   - `delivery@cafe.test` / `delivery@5678`
-
-   Then link them to roles in the SQL Editor (looks the users up by email):
+### Step 3: Create the two demo staff accounts
+1. In the left menu open **Authentication**, then **Users**, then **Add user** and choose **Create new user**.
+2. Create these two, and **tick "Auto Confirm User"** each time:
+   - Email `admin@cafe.test`, password `admin@1234`
+   - Email `delivery@cafe.test`, password `delivery@5678`
+3. Go back to **SQL Editor**, open a new query, paste this and click **Run**. It gives each account its role:
    ```sql
    insert into profiles (id, name, role)
    select id, 'Cafe Admin', 'admin' from auth.users where email = 'admin@cafe.test';
@@ -90,24 +93,54 @@ The assignment allows a stack other than Express when the choice is explained. N
    insert into profiles (id, name, role)
    select id, 'Delivery Member 1', 'delivery' from auth.users where email = 'delivery@cafe.test';
    ```
-   (User IDs differ per Supabase project, which is why these two rows are not in `seed.sql`.)
+   You should see "Success. 1 row affected" for each.
 
-4. **Environment variables.** Copy `.env.example` to `.env.local` and fill in the values from Supabase → Project Settings → API:
+### Step 4: Connect the app to your database (environment variables)
+The app reads its private settings from a file called `.env.local`. This file is never uploaded to GitHub, so you create it yourself.
 
-   | Variable | Purpose | Public? |
-   |---|---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (ends at `.supabase.co`, no `/rest/v1`) | Yes |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public (anon/publishable) key used by the login page | Yes |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Server-only key used by the API routes. **Never expose.** | **No** |
-   | `ENABLE_MOCK_PAYMENT` | `true` enables the simulated payment endpoint | No |
-   | `NEXT_PUBLIC_SITE_URL` | Public site address (used for canonical URLs, sitemap, JSON-LD). `http://localhost:3000` locally | Yes |
-
-5. **Start**
+1. In the project folder, copy the template:
    ```bash
-   npm run dev
+   cp .env.example .env.local
    ```
-   Open http://localhost:3000.
+   (On Windows use `copy .env.example .env.local`.)
+2. In Supabase, open **Project Settings** (gear icon), then **API Keys** (older dashboards: **API**). You need three values:
+   - **Project URL**, which looks like `https://abcdefgh.supabase.co`
+   - **anon / publishable key**
+   - **service_role / secret key** (if you only see "Publishable" and "Secret" keys, use those. The older pair is under the "Legacy" tab.)
+3. Open `.env.local` in any text editor and fill it in like this:
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=https://abcdefgh.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   ENABLE_MOCK_PAYMENT=true
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   ```
 
+   | Variable | What it is |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | The address of your database project |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | A public key the login page uses. Safe in the browser |
+   | `SUPABASE_SERVICE_ROLE_KEY` | A **secret** admin key used only by the server. Never share it or commit it |
+   | `ENABLE_MOCK_PAYMENT` | `true` turns on the fake payment screen |
+   | `NEXT_PUBLIC_SITE_URL` | The website's own address |
+
+   **Common mistakes:** no quotes around values, no spaces around `=`, the URL must end at `.supabase.co` (nothing after it, such as `/rest/v1`), and the file must be named exactly `.env.local`.
+4. **Save the file.** Create it **before** running or building the app. The app will not start without these values.
+
+### Step 5: Start the app
+```bash
+npm run dev
+```
+Open http://localhost:3000. If you change `.env.local` later, stop the app (Ctrl + C) and start it again.
+
+### If something goes wrong
+| Message | Cause and fix |
+|---|---|
+| `supabaseUrl is required` | `.env.local` is missing, misnamed, or empty. Redo Step 4 and restart. |
+| `PGRST125: Invalid path` | The URL has extra text after `.supabase.co`. Remove it. |
+| `permission denied for table` | `schema.sql` did not run fully. Run it again in the SQL Editor. |
+| Login says "Forbidden" | The two `profiles` rows from Step 3 are missing. Run that SQL again. |
+| Login says "Invalid login credentials" | The user was created without "Auto Confirm User". Delete it and recreate it. |
 ---
 
 ## Test the main order flow (about 3 minutes)
