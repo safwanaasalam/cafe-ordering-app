@@ -157,14 +157,15 @@ grant execute on function create_order_with_items(
   text, text, text, text, text, text, numeric, numeric, numeric, jsonb
 ) to service_role;
 
--- Atomic status transition: checks expected status, updates order, and inserts history in one transaction
+-- Atomic status transition: checks expected status (and optionally unpaid), updates order, and inserts history in one transaction
 create or replace function update_order_status_with_history(
   p_order_id uuid,
   p_expected_status text,
   p_new_status text,
   p_changed_by uuid,
   p_changed_by_label text,
-  p_payment_status text default null
+  p_payment_status text default null,
+  p_require_unpaid boolean default false
 )
 returns void
 language plpgsql
@@ -180,6 +181,7 @@ begin
     payment_status = coalesce(p_payment_status, payment_status)
   where id = p_order_id
     and status = p_expected_status
+    and (not p_require_unpaid or payment_status <> 'paid')
   returning id into v_updated_id;
 
   if v_updated_id is null then
@@ -202,9 +204,9 @@ end;
 $$;
 
 revoke all on function update_order_status_with_history(
-  uuid, text, text, uuid, text, text
+  uuid, text, text, uuid, text, text, boolean
 ) from public, anon, authenticated;
 
 grant execute on function update_order_status_with_history(
-  uuid, text, text, uuid, text, text
+  uuid, text, text, uuid, text, text, boolean
 ) to service_role;

@@ -177,6 +177,21 @@ export default function MockPaymentClient({ orderRef }) {
                       </span>
                     </div>
                   ))}
+                  <div className="flex justify-between border-t border-[var(--border-warm)] pt-3">
+                    <span>Subtotal</span>
+                    <span className="font-medium text-[var(--text-espresso)]">
+                      ₹{Number(order.subtotal).toFixed(2)}
+                    </span>
+                  </div>
+                  {(order.orderType === 'delivery' ||
+                    Number(order.deliveryFee) > 0) && (
+                    <div className="flex justify-between">
+                      <span>Delivery fee</span>
+                      <span className="font-medium text-[var(--text-espresso)]">
+                        ₹{Number(order.deliveryFee).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between border-t border-[var(--border-warm)] pt-3 text-lg font-bold text-[var(--text-espresso)]">
                     <span>Total</span>
                     <span>₹{Number(order.total).toFixed(2)}</span>

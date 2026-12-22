@@ -122,9 +122,20 @@ export default function AdminOrdersTab({
     setOrderErrors((prev) => ({ ...prev, [orderId]: '' }));
 
     const snapshot = orders;
-    // Optimistically update the target order's status in state
+    // Optimistically update the target order's status (and refund_pending if cancelling a paid order)
     setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status,
+              paymentStatus:
+                status === 'Cancelled' && o.paymentStatus === 'paid'
+                  ? 'refund_pending'
+                  : o.paymentStatus,
+            }
+          : o
+      )
     );
 
     try {
@@ -150,6 +161,7 @@ export default function AdminOrdersTab({
             ? {
                 ...o,
                 status: data.status,
+                paymentStatus: data.paymentStatus ?? o.paymentStatus,
                 history: data.historyEntry
                   ? [...(o.history ?? []), data.historyEntry]
                   : o.history,
@@ -162,6 +174,62 @@ export default function AdminOrdersTab({
       setOrderErrors((prev) => ({
         ...prev,
         [orderId]: 'Network error while updating status',
+      }));
+    } finally {
+      inFlightOrdersRef.current.delete(orderId);
+      setBusyAction(null);
+    }
+  }
+
+  async function handleRefund(orderId, result) {
+    if (inFlightOrdersRef.current.has(orderId)) return;
+    inFlightOrdersRef.current.add(orderId);
+    setBusyAction({ orderId, action: `refund_${result}` });
+    setOrderErrors((prev) => ({ ...prev, [orderId]: '' }));
+
+    const nextPaymentStatus = result === 'success' ? 'refunded' : 'refund_failed';
+    const snapshot = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId ? { ...o, paymentStatus: nextPaymentStatus } : o
+      )
+    );
+
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setOrders(snapshot);
+        setOrderErrors((prev) => ({
+          ...prev,
+          [orderId]: data.error || 'Unable to process mock refund',
+        }));
+        return;
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                paymentStatus: data.paymentStatus,
+                history: data.historyEntry
+                  ? [...(o.history ?? []), data.historyEntry]
+                  : o.history,
+              }
+            : o
+        )
+      );
+    } catch {
+      setOrders(snapshot);
+      setOrderErrors((prev) => ({
+        ...prev,
+        [orderId]: 'Network error while processing refund',
       }));
     } finally {
       inFlightOrdersRef.current.delete(orderId);
@@ -230,6 +298,62 @@ export default function AdminOrdersTab({
     }
   }
 
+  async function handleRefund(orderId, result) {
+    if (inFlightOrdersRef.current.has(orderId)) return;
+    inFlightOrdersRef.current.add(orderId);
+    setBusyAction({ orderId, action: `refund_${result}` });
+    setOrderErrors((prev) => ({ ...prev, [orderId]: '' }));
+
+    const nextPaymentStatus = result === 'success' ? 'refunded' : 'refund_failed';
+    const snapshot = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId ? { ...o, paymentStatus: nextPaymentStatus } : o
+      )
+    );
+
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setOrders(snapshot);
+        setOrderErrors((prev) => ({
+          ...prev,
+          [orderId]: data.error || 'Unable to process mock refund',
+        }));
+        return;
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                paymentStatus: data.paymentStatus,
+                history: data.historyEntry
+                  ? [...(o.history ?? []), data.historyEntry]
+                  : o.history,
+              }
+            : o
+        )
+      );
+    } catch {
+      setOrders(snapshot);
+      setOrderErrors((prev) => ({
+        ...prev,
+        [orderId]: 'Network error while processing refund',
+      }));
+    } finally {
+      inFlightOrdersRef.current.delete(orderId);
+      setBusyAction(null);
+    }
+  }
+
   if (loading) {
     return (
       <p className="text-base text-[var(--text-muted)]">Loading orders...</p>
@@ -287,13 +411,27 @@ export default function AdminOrdersTab({
                 {order.status}
               </span>
               <span
-                className={`rounded-full px-3 py-1 text-sm font-bold capitalize ${
-                  isPaid
+                className={`rounded-full px-3 py-1 text-sm font-bold ${
+                  isPaid || order.paymentStatus === 'refunded'
                     ? 'bg-emerald-100 text-emerald-900'
-                    : 'bg-red-100 text-red-900'
+                    : order.paymentStatus === 'refund_pending' ||
+                        order.paymentStatus === 'pending'
+                      ? 'bg-amber-100 text-amber-950'
+                      : 'bg-red-100 text-red-900'
                 }`}
               >
-                Payment: {order.paymentStatus}
+                Payment:{' '}
+                {order.paymentStatus === 'refund_pending'
+                  ? 'Refund Pending'
+                  : order.paymentStatus === 'refund_failed'
+                    ? 'Refund Failed'
+                    : order.paymentStatus === 'refunded'
+                      ? 'Refunded'
+                      : order.paymentStatus === 'paid'
+                        ? 'Paid'
+                        : order.paymentStatus === 'failed'
+                          ? 'Failed'
+                          : 'Pending'}
               </span>
               {awaitingPaymentOnly && order.paymentDeadline && (
                 <AdminCountdown deadlineIso={order.paymentDeadline} />
@@ -360,7 +498,38 @@ export default function AdminOrdersTab({
                   >
                     {activeAction === 'Cancelled' ? 'Rejecting...' : 'Reject'}
                   </button>
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Accepted' && (
@@ -388,7 +557,38 @@ export default function AdminOrdersTab({
                   >
                     {activeAction === 'Cancelled' ? 'Cancelling...' : 'Cancel'}
                   </button>
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Preparing' && (
@@ -414,7 +614,38 @@ export default function AdminOrdersTab({
                   >
                     {activeAction === 'Cancelled' ? 'Cancelling...' : 'Cancel'}
                   </button>
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Ready' && order.orderType === 'pickup' && (
@@ -434,7 +665,38 @@ export default function AdminOrdersTab({
                       Awaiting payment
                     </span>
                   )}
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Ready' && order.orderType === 'delivery' && (
@@ -471,6 +733,37 @@ export default function AdminOrdersTab({
                   )}
                 </div>
               )}
+              {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
             </>
           )}
         </div>

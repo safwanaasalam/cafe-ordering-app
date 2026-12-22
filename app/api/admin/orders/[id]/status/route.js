@@ -77,6 +77,11 @@ export async function PATCH(request, { params }) {
       );
     }
 
+    const nextPaymentStatus =
+      status === 'Cancelled' && order.payment_status === 'paid'
+        ? 'refund_pending'
+        : null;
+
     const { error: rpcError } = await supabaseAdmin.rpc(
       'update_order_status_with_history',
       {
@@ -85,6 +90,7 @@ export async function PATCH(request, { params }) {
         p_new_status: status,
         p_changed_by: user.id,
         p_changed_by_label: name,
+        p_payment_status: nextPaymentStatus,
       }
     );
 
@@ -101,6 +107,7 @@ export async function PATCH(request, { params }) {
     return Response.json({
       id: order.id,
       status,
+      paymentStatus: nextPaymentStatus ?? order.payment_status,
       historyEntry: {
         status,
         changedAt: new Date().toISOString(),
