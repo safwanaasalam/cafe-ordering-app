@@ -1,19 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
- * Admin Orders tab: lists active orders first and unpaid Placed orders under
- * "Awaiting payment", polling every 20s with expandable details and status actions.
+ * Self-contained 1-second countdown badge for unpaid Placed orders so the
+ * rest of the orders list never re-renders every second.
  */
-export default function AdminOrdersTab() {
-  const [orders, setOrders] = useState([]);
-  const [deliveryMembers, setDeliveryMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [expandedIds, setExpandedIds] = useState({});
-  const [busyOrderId, setBusyOrderId] = useState(null);
-  const [orderErrors, setOrderErrors] = useState({});
+function AdminCountdown({ deadlineIso }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -21,24 +14,42 @@ export default function AdminOrdersTab() {
     return () => clearInterval(timer);
   }, []);
 
-  function formatTimeLeft(deadlineIso) {
-    if (!deadlineIso) return '00:00';
-    const remaining = Math.max(0, new Date(deadlineIso).getTime() - nowMs);
-    if (remaining === 0) return 'Expired';
+  if (!deadlineIso) return null;
+  const remaining = Math.max(0, new Date(deadlineIso).getTime() - nowMs);
+  let label = 'Expired';
+  if (remaining > 0) {
     const totalSeconds = Math.floor(remaining / 1000);
     const mins = Math.floor(totalSeconds / 60);
     const secs = totalSeconds % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    label = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
 
-  async function refreshOrders() {
-    const res = await fetch('/api/admin/orders', { cache: 'no-store' });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Failed to load orders');
-    }
-    setOrders(data.orders ?? []);
-  }
+  return (
+    <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-950">
+      Time left: {label}
+    </span>
+  );
+}
+
+/**
+ * Admin Orders tab: uses server-prefetched data, optimistic single-order updates,
+ * duplicate-click guards, and a 20s background poll.
+ */
+export default function AdminOrdersTab({
+  initialOrders,
+  initialMembers,
+}) {
+  const hasInitialData = Array.isArray(initialOrders);
+  const [orders, setOrders] = useState(() => initialOrders ?? []);
+  const [deliveryMembers, setDeliveryMembers] = useState(
+    () => initialMembers ?? []
+  );
+  const [loading, setLoading] = useState(!hasInitialData);
+  const [loadError, setLoadError] = useState('');
+  const [expandedIds, setExpandedIds] = useState({});
+  const [busyAction, setBusyAction] = useState(null);
+  const [orderErrors, setOrderErrors] = useState({});
+  const inFlightOrdersRef = useRef(new Set());
 
   useEffect(() => {
     let active = true;
@@ -78,7 +89,10 @@ export default function AdminOrdersTab() {
       }
     }
 
-    loadInitial();
+    if (!hasInitialData) {
+      loadInitial();
+    }
+
     const interval = setInterval(async () => {
       try {
         const res = await fetch('/api/admin/orders', { cache: 'no-store' });
@@ -95,15 +109,34 @@ export default function AdminOrdersTab() {
       active = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [hasInitialData]);
 
   function toggleExpand(orderId) {
     setExpandedIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
   }
 
   async function handleStatusChange(orderId, status) {
-    setBusyOrderId(orderId);
+    if (inFlightOrdersRef.current.has(orderId)) return;
+    inFlightOrdersRef.current.add(orderId);
+    setBusyAction({ orderId, action: status });
     setOrderErrors((prev) => ({ ...prev, [orderId]: '' }));
+
+    const snapshot = orders;
+    // Optimistically update the target order's status (and refund_pending if cancelling a paid order)
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status,
+              paymentStatus:
+                status === 'Cancelled' && o.paymentStatus === 'paid'
+                  ? 'refund_pending'
+                  : o.paymentStatus,
+            }
+          : o
+      )
+    );
 
     try {
       const res = await fetch(`/api/admin/orders/${orderId}/status`, {
@@ -114,6 +147,7 @@ export default function AdminOrdersTab() {
 
       const data = await res.json();
       if (!res.ok) {
+        setOrders(snapshot);
         setOrderErrors((prev) => ({
           ...prev,
           [orderId]: data.error || 'Unable to update status',
@@ -121,21 +155,108 @@ export default function AdminOrdersTab() {
         return;
       }
 
-      await refreshOrders();
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                status: data.status,
+                paymentStatus: data.paymentStatus ?? o.paymentStatus,
+                history: data.historyEntry
+                  ? [...(o.history ?? []), data.historyEntry]
+                  : o.history,
+              }
+            : o
+        )
+      );
     } catch {
+      setOrders(snapshot);
       setOrderErrors((prev) => ({
         ...prev,
         [orderId]: 'Network error while updating status',
       }));
     } finally {
-      setBusyOrderId(null);
+      inFlightOrdersRef.current.delete(orderId);
+      setBusyAction(null);
+    }
+  }
+
+  async function handleRefund(orderId, result) {
+    if (inFlightOrdersRef.current.has(orderId)) return;
+    inFlightOrdersRef.current.add(orderId);
+    setBusyAction({ orderId, action: `refund_${result}` });
+    setOrderErrors((prev) => ({ ...prev, [orderId]: '' }));
+
+    const nextPaymentStatus = result === 'success' ? 'refunded' : 'refund_failed';
+    const snapshot = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId ? { ...o, paymentStatus: nextPaymentStatus } : o
+      )
+    );
+
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setOrders(snapshot);
+        setOrderErrors((prev) => ({
+          ...prev,
+          [orderId]: data.error || 'Unable to process mock refund',
+        }));
+        return;
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                paymentStatus: data.paymentStatus,
+                history: data.historyEntry
+                  ? [...(o.history ?? []), data.historyEntry]
+                  : o.history,
+              }
+            : o
+        )
+      );
+    } catch {
+      setOrders(snapshot);
+      setOrderErrors((prev) => ({
+        ...prev,
+        [orderId]: 'Network error while processing refund',
+      }));
+    } finally {
+      inFlightOrdersRef.current.delete(orderId);
+      setBusyAction(null);
     }
   }
 
   async function handleAssign(orderId, deliveryUserId) {
-    if (!deliveryUserId) return;
-    setBusyOrderId(orderId);
+    if (!deliveryUserId || inFlightOrdersRef.current.has(orderId)) return;
+    inFlightOrdersRef.current.add(orderId);
+    setBusyAction({ orderId, action: 'assign' });
     setOrderErrors((prev) => ({ ...prev, [orderId]: '' }));
+
+    const matchedMember = deliveryMembers.find((m) => m.id === deliveryUserId);
+    const snapshot = orders;
+    // Optimistically update assigned driver on this order
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              assignedTo: deliveryUserId,
+              assignedToName: matchedMember?.name ?? o.assignedToName,
+            }
+          : o
+      )
+    );
 
     try {
       const res = await fetch(`/api/admin/orders/${orderId}/assign`, {
@@ -146,6 +267,7 @@ export default function AdminOrdersTab() {
 
       const data = await res.json();
       if (!res.ok) {
+        setOrders(snapshot);
         setOrderErrors((prev) => ({
           ...prev,
           [orderId]: data.error || 'Unable to assign delivery member',
@@ -153,14 +275,82 @@ export default function AdminOrdersTab() {
         return;
       }
 
-      await refreshOrders();
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                assignedTo: data.assignedTo,
+                assignedToName: data.assignedToName ?? o.assignedToName,
+              }
+            : o
+        )
+      );
     } catch {
+      setOrders(snapshot);
       setOrderErrors((prev) => ({
         ...prev,
         [orderId]: 'Network error while assigning delivery member',
       }));
     } finally {
-      setBusyOrderId(null);
+      inFlightOrdersRef.current.delete(orderId);
+      setBusyAction(null);
+    }
+  }
+
+  async function handleRefund(orderId, result) {
+    if (inFlightOrdersRef.current.has(orderId)) return;
+    inFlightOrdersRef.current.add(orderId);
+    setBusyAction({ orderId, action: `refund_${result}` });
+    setOrderErrors((prev) => ({ ...prev, [orderId]: '' }));
+
+    const nextPaymentStatus = result === 'success' ? 'refunded' : 'refund_failed';
+    const snapshot = orders;
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId ? { ...o, paymentStatus: nextPaymentStatus } : o
+      )
+    );
+
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setOrders(snapshot);
+        setOrderErrors((prev) => ({
+          ...prev,
+          [orderId]: data.error || 'Unable to process mock refund',
+        }));
+        return;
+      }
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                paymentStatus: data.paymentStatus,
+                history: data.historyEntry
+                  ? [...(o.history ?? []), data.historyEntry]
+                  : o.history,
+              }
+            : o
+        )
+      );
+    } catch {
+      setOrders(snapshot);
+      setOrderErrors((prev) => ({
+        ...prev,
+        [orderId]: 'Network error while processing refund',
+      }));
+    } finally {
+      inFlightOrdersRef.current.delete(orderId);
+      setBusyAction(null);
     }
   }
 
@@ -198,7 +388,8 @@ export default function AdminOrdersTab() {
 
   function renderOrderCard(order, { awaitingPaymentOnly = false } = {}) {
     const isExpanded = Boolean(expandedIds[order.id]);
-    const isBusy = busyOrderId === order.id;
+    const isBusy = busyAction?.orderId === order.id;
+    const activeAction = isBusy ? busyAction.action : null;
     const isPaid = order.paymentStatus === 'paid';
     const errorMsg = orderErrors[order.id];
 
@@ -220,18 +411,30 @@ export default function AdminOrdersTab() {
                 {order.status}
               </span>
               <span
-                className={`rounded-full px-3 py-1 text-sm font-bold capitalize ${
-                  isPaid
+                className={`rounded-full px-3 py-1 text-sm font-bold ${
+                  isPaid || order.paymentStatus === 'refunded'
                     ? 'bg-emerald-100 text-emerald-900'
-                    : 'bg-red-100 text-red-900'
+                    : order.paymentStatus === 'refund_pending' ||
+                        order.paymentStatus === 'pending'
+                      ? 'bg-amber-100 text-amber-950'
+                      : 'bg-red-100 text-red-900'
                 }`}
               >
-                Payment: {order.paymentStatus}
+                Payment:{' '}
+                {order.paymentStatus === 'refund_pending'
+                  ? 'Refund Pending'
+                  : order.paymentStatus === 'refund_failed'
+                    ? 'Refund Failed'
+                    : order.paymentStatus === 'refunded'
+                      ? 'Refunded'
+                      : order.paymentStatus === 'paid'
+                        ? 'Paid'
+                        : order.paymentStatus === 'failed'
+                          ? 'Failed'
+                          : 'Pending'}
               </span>
               {awaitingPaymentOnly && order.paymentDeadline && (
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-950">
-                  Time left: {formatTimeLeft(order.paymentDeadline)}
-                </span>
+                <AdminCountdown deadlineIso={order.paymentDeadline} />
               )}
             </div>
 
@@ -268,7 +471,7 @@ export default function AdminOrdersTab() {
               onClick={() => handleStatusChange(order.id, 'Cancelled')}
               className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
             >
-              Cancel
+              {activeAction === 'Cancelled' ? 'Cancelling...' : 'Cancel'}
             </button>
           ) : (
             <>
@@ -280,7 +483,7 @@ export default function AdminOrdersTab() {
                     onClick={() => handleStatusChange(order.id, 'Accepted')}
                     className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
-                    Accept
+                    {activeAction === 'Accepted' ? 'Accepting...' : 'Accept'}
                   </button>
                   {!isPaid && (
                     <span className="text-sm font-bold text-amber-900">
@@ -293,9 +496,40 @@ export default function AdminOrdersTab() {
                     onClick={() => handleStatusChange(order.id, 'Cancelled')}
                     className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
                   >
-                    Reject
+                    {activeAction === 'Cancelled' ? 'Rejecting...' : 'Reject'}
                   </button>
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Accepted' && (
@@ -306,7 +540,9 @@ export default function AdminOrdersTab() {
                     onClick={() => handleStatusChange(order.id, 'Preparing')}
                     className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
-                    Mark Preparing
+                    {activeAction === 'Preparing'
+                      ? 'Updating...'
+                      : 'Mark Preparing'}
                   </button>
                   {!isPaid && (
                     <span className="text-sm font-bold text-amber-900">
@@ -319,9 +555,40 @@ export default function AdminOrdersTab() {
                     onClick={() => handleStatusChange(order.id, 'Cancelled')}
                     className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
                   >
-                    Cancel
+                    {activeAction === 'Cancelled' ? 'Cancelling...' : 'Cancel'}
                   </button>
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Preparing' && (
@@ -332,7 +599,7 @@ export default function AdminOrdersTab() {
                     onClick={() => handleStatusChange(order.id, 'Ready')}
                     className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
-                    Mark Ready
+                    {activeAction === 'Ready' ? 'Updating...' : 'Mark Ready'}
                   </button>
                   {!isPaid && (
                     <span className="text-sm font-bold text-amber-900">
@@ -345,9 +612,40 @@ export default function AdminOrdersTab() {
                     onClick={() => handleStatusChange(order.id, 'Cancelled')}
                     className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
                   >
-                    Cancel
+                    {activeAction === 'Cancelled' ? 'Cancelling...' : 'Cancel'}
                   </button>
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Ready' && order.orderType === 'pickup' && (
@@ -358,14 +656,47 @@ export default function AdminOrdersTab() {
                     onClick={() => handleStatusChange(order.id, 'Delivered')}
                     className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                   >
-                    Mark Delivered
+                    {activeAction === 'Delivered'
+                      ? 'Updating...'
+                      : 'Mark Delivered'}
                   </button>
                   {!isPaid && (
                     <span className="text-sm font-bold text-amber-900">
                       Awaiting payment
                     </span>
                   )}
-                </>
+                  {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
+            </>
               )}
 
               {order.status === 'Ready' && order.orderType === 'delivery' && (
@@ -390,6 +721,11 @@ export default function AdminOrdersTab() {
                       </option>
                     ))}
                   </select>
+                  {activeAction === 'assign' && (
+                    <span className="text-sm font-medium text-[var(--text-muted)]">
+                      Assigning...
+                    </span>
+                  )}
                   {!isPaid && (
                     <span className="text-sm font-bold text-amber-900">
                       Awaiting payment
@@ -397,6 +733,37 @@ export default function AdminOrdersTab() {
                   )}
                 </div>
               )}
+              {order.status === 'Cancelled' &&
+                (order.paymentStatus === 'refund_pending' ||
+                  order.paymentStatus === 'refund_failed') && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'success')}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_success'
+                        ? 'Refunding...'
+                        : 'Process Mock Refund'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRefund(order.id, 'failed')}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-red-300 bg-white px-5 text-sm font-bold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+                    >
+                      {activeAction === 'refund_failed'
+                        ? 'Simulating...'
+                        : 'Simulate Refund Failure'}
+                    </button>
+                    {order.paymentStatus === 'refund_failed' && (
+                      <span className="text-sm font-bold text-red-800">
+                        Last refund attempt failed — retry required
+                      </span>
+                    )}
+                  </div>
+                )}
             </>
           )}
         </div>

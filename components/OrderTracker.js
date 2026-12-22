@@ -29,6 +29,18 @@ const PAYMENT_BADGE_MAP = {
     label: 'Pending',
     classes: 'bg-amber-100 text-amber-950 border-amber-300',
   },
+  refund_pending: {
+    label: 'Refund Pending',
+    classes: 'bg-amber-100 text-amber-950 border-amber-300',
+  },
+  refund_failed: {
+    label: 'Refund Failed',
+    classes: 'bg-red-100 text-red-900 border-red-300',
+  },
+  refunded: {
+    label: 'Refunded',
+    classes: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+  },
 };
 
 /**
@@ -169,7 +181,15 @@ export default function OrderTracker({ orderRef }) {
                       Cancelled
                     </span>
                     <p className="mt-2 text-base font-bold text-red-800">
-                      This order has been cancelled.
+                      {order.paymentStatus === 'refunded'
+                        ? 'This order was cancelled and your payment has been refunded.'
+                        : order.paymentStatus === 'refund_pending'
+                          ? 'This order was cancelled. Your refund is pending.'
+                          : order.paymentStatus === 'refund_failed'
+                            ? 'This order was cancelled. Refund processing failed and is being reviewed by our team.'
+                            : order.paymentStatus === 'paid'
+                              ? 'This order was cancelled. Your refund is pending review.'
+                              : 'This order has been cancelled.'}
                     </p>
                   </div>
                 ) : (
@@ -242,12 +262,15 @@ export default function OrderTracker({ orderRef }) {
                       ₹{Number(order.subtotal).toFixed(2)}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Delivery fee</span>
-                    <span className="font-medium text-[var(--text-espresso)]">
-                      ₹{Number(order.deliveryFee).toFixed(2)}
-                    </span>
-                  </div>
+                  {(order.orderType === 'delivery' ||
+                    Number(order.deliveryFee) > 0) && (
+                    <div className="flex justify-between">
+                      <span>Delivery fee</span>
+                      <span className="font-medium text-[var(--text-espresso)]">
+                        ₹{Number(order.deliveryFee).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between border-t border-[var(--border-warm)] pt-3 text-lg font-bold text-[var(--text-espresso)]">
                     <span>Total</span>
                     <span>₹{Number(order.total).toFixed(2)}</span>

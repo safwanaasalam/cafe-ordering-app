@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
+import { getAdminOrdersAndMembers } from '@/lib/adminData';
 import AdminDashboard from '@/components/AdminDashboard';
 
 export const metadata = {
@@ -11,7 +12,7 @@ export const metadata = {
 };
 
 /**
- * Server-protected admin page.
+ * Server-protected admin page; prefetches initial orders and delivery members once.
  */
 export default async function AdminPage() {
   let staffName = '';
@@ -32,5 +33,13 @@ export default async function AdminPage() {
     redirect(redirectTarget);
   }
 
-  return <AdminDashboard staffName={staffName} />;
+  const { orders, members } = await getAdminOrdersAndMembers();
+
+  return (
+    <AdminDashboard
+      staffName={staffName}
+      initialOrders={orders}
+      initialMembers={members}
+    />
+  );
 }

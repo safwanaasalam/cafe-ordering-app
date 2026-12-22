@@ -9,7 +9,11 @@ import AdminMenuTab from '@/components/AdminMenuTab';
 /**
  * Admin dashboard shell with Orders and Menu tabs.
  */
-export default function AdminDashboard({ staffName }) {
+export default function AdminDashboard({
+  staffName,
+  initialOrders,
+  initialMembers,
+}) {
   const [activeTab, setActiveTab] = useState('orders');
 
   return (
@@ -49,7 +53,14 @@ export default function AdminDashboard({ staffName }) {
         ))}
       </div>
 
-      {activeTab === 'orders' ? <AdminOrdersTab /> : <AdminMenuTab />}
+      {activeTab === 'orders' ? (
+        <AdminOrdersTab
+          initialOrders={initialOrders}
+          initialMembers={initialMembers}
+        />
+      ) : (
+        <AdminMenuTab />
+      )}
     </main>
   );
 }

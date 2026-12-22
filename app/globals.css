@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  /* Core palette */
+  /* Core palette (default theme) */
   --bg-cream: #FBF7F2;
   --bg-surface: #FFFFFF;
   --text-espresso: #2B1B12;
   --text-muted: #5C4738;
   --accent-caramel: #8B5E3C;
   --accent-caramel-hover: #734C30;
+  --footer-bg: #2B1B12;
+  --active-bg: #8B5E3C;
+  --accent-gold: #C9A24A;
   --border-warm: #E8DDD1;
 
   /* Category pastel tints */
@@ -26,6 +29,15 @@
   --background: var(--bg-cream);
   --foreground: var(--text-espresso);
   color-scheme: light;
+}
+
+/* Festive Christmas theme overrides */
+.theme-christmas {
+  --accent-caramel: #9B1C2E;
+  --accent-caramel-hover: #7D1524;
+  --footer-bg: #1F4A3A;
+  --active-bg: #1F4A3A;
+  --accent-gold: #C9A24A;
 }
 
 @theme inline {
@@ -53,8 +65,142 @@ h1, h2, h3 {
   letter-spacing: -0.02em;
 }
 
-/* Subtle warm coffee-bean dot pattern for hero/page accents */
+/* Subtle warm coffee-bean dot pattern */
 .bg-coffee-pattern {
   background-image: radial-gradient(rgba(139, 94, 60, 0.07) 1.5px, transparent 1.5px);
   background-size: 22px 22px;
+}
+
+/* Subtle CSS-only reveal from a visible baseline (never hidden for crawlers) */
+@keyframes gentleReveal {
+  from {
+    opacity: 0.94;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-reveal {
+  animation: gentleReveal 420ms ease-out both;
+}
+
+.animate-reveal-delay {
+  animation: gentleReveal 520ms ease-out 80ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-reveal,
+  .animate-reveal-delay {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Scroll-driven frost web draw-in (home page only, Christmas theme) */
+@keyframes frostDrawLine {
+  from {
+    stroke-dashoffset: 1050;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes frostDrawArc {
+  from {
+    stroke-dashoffset: 800;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes frostFadeNode {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .frost-web-line {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1050;
+    animation: frostDrawLine linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0% 85%;
+  }
+
+  .frost-web-arc {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 800;
+    animation: frostDrawArc linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 5% 90%;
+  }
+
+  .frost-web-node {
+    opacity: 0.25;
+    animation: frostFadeNode linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 10% 85%;
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .frost-web-line {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1050;
+    transition: stroke-dashoffset 900ms ease-out;
+  }
+
+  .frost-web-arc {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 800;
+    transition: stroke-dashoffset 1100ms ease-out 120ms;
+  }
+
+  .frost-web-node {
+    opacity: 0.25;
+    transition: opacity 700ms ease-out 200ms;
+  }
+
+  .frost-web-visible .frost-web-line,
+  .frost-web-visible .frost-web-arc {
+    stroke-dashoffset: 0;
+  }
+
+  .frost-web-visible .frost-web-node {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost-web-svg {
+    opacity: 0.55;
+  }
+  .frost-web-line,
+  .frost-web-arc {
+    animation: none !important;
+    transition: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .frost-web-node {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+  .snowfall-layer {
+    display: none;
+  }
 }

@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import { SITE_CONFIG } from '@/lib/siteConfig';
+import { SITE_CONFIG, SITE_THEME } from '@/lib/siteConfig';
 
 /**
- * Dark espresso footer aligned to the global max-w-5xl container with three columns on desktop.
+ * Dark footer aligned to the global max-w-7xl container with three columns on desktop.
  */
 export default function PublicFooter() {
   return (
-    <footer className="mt-auto bg-[#2B1B12] text-[#FBF7F2]">
+    <footer className="mt-auto bg-[var(--footer-bg)] text-[#FBF7F2]">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 text-base sm:px-6 md:grid-cols-3">
         {/* Column 1: Name, address & phone */}
         <div className="space-y-2">
@@ -22,6 +22,11 @@ export default function PublicFooter() {
               {SITE_CONFIG.telephone}
             </a>
           </p>
+          {SITE_THEME === 'christmas' && (
+            <p className="pt-1 text-sm font-medium text-[#FCEEE3]">
+              Merry Christmas from Brew &amp; Bite
+            </p>
+          )}
         </div>
 
         {/* Column 2: Opening hours */}

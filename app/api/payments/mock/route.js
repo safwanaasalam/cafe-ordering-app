@@ -66,13 +66,23 @@ export async function POST(request) {
     }
 
     const nextPaymentStatus = RESULT_TO_PAYMENT_STATUS[result];
-    const { error: updateError } = await supabaseAdmin
+    const { data: updatedOrder, error: updateError } = await supabaseAdmin
       .from('orders')
       .update({ payment_status: nextPaymentStatus })
-      .eq('id', currentOrder.id);
+      .eq('id', currentOrder.id)
+      .neq('status', 'Cancelled')
+      .neq('payment_status', 'paid')
+      .select('id')
+      .maybeSingle();
 
     if (updateError) {
       throw updateError;
+    }
+    if (!updatedOrder) {
+      return errorResponse(
+        'Order can no longer be paid (cancelled or already paid)',
+        409
+      );
     }
 
     return Response.json({
