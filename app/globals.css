@@ -103,3 +103,104 @@ h1, h2, h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Scroll-driven frost web draw-in (home page only, Christmas theme) */
+@keyframes frostDrawLine {
+  from {
+    stroke-dashoffset: 1050;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes frostDrawArc {
+  from {
+    stroke-dashoffset: 800;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes frostFadeNode {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .frost-web-line {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1050;
+    animation: frostDrawLine linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0% 85%;
+  }
+
+  .frost-web-arc {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 800;
+    animation: frostDrawArc linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 5% 90%;
+  }
+
+  .frost-web-node {
+    opacity: 0.25;
+    animation: frostFadeNode linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 10% 85%;
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .frost-web-line {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1050;
+    transition: stroke-dashoffset 900ms ease-out;
+  }
+
+  .frost-web-arc {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 800;
+    transition: stroke-dashoffset 1100ms ease-out 120ms;
+  }
+
+  .frost-web-node {
+    opacity: 0.25;
+    transition: opacity 700ms ease-out 200ms;
+  }
+
+  .frost-web-visible .frost-web-line,
+  .frost-web-visible .frost-web-arc {
+    stroke-dashoffset: 0;
+  }
+
+  .frost-web-visible .frost-web-node {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost-web-svg {
+    opacity: 0.55;
+  }
+  .frost-web-line,
+  .frost-web-arc {
+    animation: none !important;
+    transition: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .frost-web-node {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+  .snowfall-layer {
+    display: none;
+  }
+}
