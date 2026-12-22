@@ -53,7 +53,7 @@ export default async function MenuPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <BrandHeader />
+      <BrandHeader primaryLink="home" />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-8 sm:px-6">
         <div className="mb-8">

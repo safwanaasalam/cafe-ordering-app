@@ -4,9 +4,11 @@ import { SITE_CONFIG } from '@/lib/siteConfig';
 /**
  * Shared top navigation header aligned to the global max-w-7xl container.
  * Pass `variant="mocha"` on the homepage for the transparent dark-espresso style.
+ * Pass `primaryLink="home"` on /menu to show "Home" instead of "Menu".
  */
-export default function BrandHeader({ variant = 'default' }) {
+export default function BrandHeader({ variant = 'default', primaryLink = 'menu' }) {
   const isMocha = variant === 'mocha';
+  const showHomeLink = primaryLink === 'home';
 
   return (
     <header
@@ -54,14 +56,14 @@ export default function BrandHeader({ variant = 'default' }) {
           className="flex items-center gap-1.5 sm:gap-2"
         >
           <Link
-            href="/menu"
+            href={showHomeLink ? '/' : '/menu'}
             className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2.5 text-sm font-medium transition sm:px-4 sm:text-base ${
               isMocha
                 ? 'text-[#2B1B12] hover:bg-[#3B1D0E]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B1D0E]'
                 : 'text-[var(--text-espresso)] hover:bg-[var(--tint-sand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]'
             }`}
           >
-            Menu
+            {showHomeLink ? 'Home' : 'Menu'}
           </Link>
           <Link
             href="/track"
