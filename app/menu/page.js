@@ -7,12 +7,13 @@ import {
   slugifyCategory,
 } from '@/lib/uiHelpers';
 import BrandHeader from '@/components/BrandHeader';
-import CategoryPills from '@/components/CategoryPills';
+import CategoryIndex from '@/components/CategoryIndex';
 import AddToCartButton from '@/components/AddToCartButton';
 import FloatingCartButton from '@/components/FloatingCartButton';
 import RecentOrders from '@/components/RecentOrders';
 import PublicFooter from '@/components/PublicFooter';
 import CupPlaceholder from '@/components/CupPlaceholder';
+import FestiveDivider from '@/components/FestiveDivider';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,9 @@ export const metadata = {
   },
 };
 
-  // Order categories: Hot Beverages, Cold Beverages, Snacks, Desserts, then unknown last
+/**
+ * Server-rendered café menu board with sticky left category index and menu-board rows.
+ */
 export default async function MenuPage() {
   const { data: menuItems, error } = await supabaseAdmin
     .from('menu_items')
@@ -53,7 +56,7 @@ export default async function MenuPage() {
       <BrandHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-8 sm:px-6">
-        <div className="mb-6">
+        <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
             Our <span className="text-[var(--accent-caramel)]">Menu</span>
           </h1>
@@ -61,8 +64,6 @@ export default async function MenuPage() {
             Choose pickup or local delivery at checkout.
           </p>
         </div>
-
-        <CategoryPills categories={categories} />
 
         <RecentOrders />
 
@@ -78,73 +79,111 @@ export default async function MenuPage() {
             No menu items are available right now.
           </p>
         ) : (
-          <div className="space-y-12">
-            {categories.map((category, categoryIndex) => {
-              const items = grouped.get(category) ?? [];
-              const tint = getCategoryTint(category);
-              return (
-                <section
-                  key={category}
-                  id={slugifyCategory(category)}
-                  className="scroll-mt-6"
-                >
-                  <h2 className="mb-5 text-2xl font-bold text-[var(--text-espresso)]">
-                    {category}
-                  </h2>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4 sm:gap-x-6">
-                    {items.map((item, itemIndex) => {
-                      const isBelowFold = categoryIndex > 0 || itemIndex >= 4;
-                      const altText = item.description
-                        ? `${item.name}, ${item.description}`
-                        : item.name;
+          <div className="grid gap-8 lg:grid-cols-[220px_1fr] lg:items-start">
+            <CategoryIndex categories={categories} />
 
-                      return (
-                        <article key={item.id} className="flex flex-col">
-                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px]">
-                            {item.image_url ? (
-                              <Image
-                                src={item.image_url}
-                                alt={altText}
-                                fill
-                                sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
-                                loading={isBelowFold ? 'lazy' : undefined}
-                                className="object-cover"
-                              />
-                            ) : (
-                              <CupPlaceholder tintClass={tint} />
-                            )}
+            <div className="min-w-0">
+              {categories.map((category, categoryIndex) => {
+                const items = grouped.get(category) ?? [];
+                const tint = getCategoryTint(category);
+                return (
+                  <div key={category}>
+                    {categoryIndex > 0 && <FestiveDivider />}
 
-                            <div className="absolute bottom-2.5 right-2.5 z-10">
-                              <AddToCartButton
-                                item={{
-                                  menuItemId: item.id,
-                                  name: item.name,
-                                  price: Number(item.price),
-                                }}
-                              />
-                            </div>
-                          </div>
+                    <section
+                      id={slugifyCategory(category)}
+                      className="scroll-mt-6"
+                    >
+                      <h2 className="mb-5 text-2xl font-bold text-[var(--text-espresso)]">
+                        {category}
+                      </h2>
 
-                          <div className="mt-3">
-                            <h3 className="text-lg font-bold leading-snug text-[var(--text-espresso)]">
-                              {item.name}
-                            </h3>
-                            {item.description && (
-                              <p className="mt-0.5 line-clamp-2 text-base text-[var(--text-muted)]">
-                                {item.description}
-                              </p>
-                            )}
-                            <p className="mt-1 text-base font-bold text-[var(--text-espresso)]">
-                              ₹{Number(item.price).toFixed(2)}
-                            </p>
-                          </div>
-                        </article>
-                      );
-                    })}
+                      <div className="grid grid-cols-1 gap-x-8 gap-y-5 xl:grid-cols-2">
+                        {items.map((item, itemIndex) => {
+                          const isFeatured = itemIndex === 0;
+                          const isBelowFold =
+                            categoryIndex > 0 || itemIndex >= 4;
+                          const altText = item.description
+                            ? `${item.name}, ${item.description}`
+                            : item.name;
+
+                          return (
+                            <article
+                              key={item.id}
+                              className={`flex items-center gap-3 border-b border-[var(--border-warm)] pb-5 sm:gap-4 ${
+                                isFeatured ? 'xl:col-span-2' : ''
+                              }`}
+                            >
+                              <div
+                                className={`relative shrink-0 overflow-hidden rounded-full ${
+                                  isFeatured
+                                    ? 'h-16 w-16 sm:h-20 sm:w-20'
+                                    : 'h-14 w-14'
+                                }`}
+                              >
+                                {item.image_url ? (
+                                  <Image
+                                    src={item.image_url}
+                                    alt={altText}
+                                    fill
+                                    sizes={
+                                      isFeatured
+                                        ? '(max-width: 640px) 64px, 80px'
+                                        : '56px'
+                                    }
+                                    loading={isBelowFold ? 'lazy' : undefined}
+                                    className="object-cover"
+                                  />
+                                ) : (
+                                  <CupPlaceholder
+                                    tintClass={tint}
+                                    sizeClass="h-full w-full rounded-full"
+                                  />
+                                )}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-baseline gap-2">
+                                  <h3
+                                    className={`line-clamp-2 font-bold text-[var(--text-espresso)] ${
+                                      isFeatured ? 'text-xl' : 'text-lg'
+                                    }`}
+                                  >
+                                    {item.name}
+                                  </h3>
+                                  <span
+                                    aria-hidden="true"
+                                    className="hidden min-w-6 flex-1 border-b-2 border-dotted border-[var(--border-warm)] sm:block"
+                                  />
+                                  <span className="shrink-0 text-base font-bold text-[var(--text-espresso)]">
+                                    ₹{Number(item.price).toFixed(2)}
+                                  </span>
+                                </div>
+                                {item.description && (
+                                  <p className="mt-0.5 line-clamp-2 text-base text-[var(--text-muted)]">
+                                    {item.description}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="shrink-0">
+                                <AddToCartButton
+                                  item={{
+                                    menuItemId: item.id,
+                                    name: item.name,
+                                    price: Number(item.price),
+                                  }}
+                                />
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </section>
                   </div>
-                </section>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
 

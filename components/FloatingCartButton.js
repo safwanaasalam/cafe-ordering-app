@@ -21,7 +21,7 @@ export default function FloatingCartButton() {
   return (
     <Link
       href="/cart"
-      className="fixed bottom-5 right-5 z-20 inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[#2B1B12] px-5 py-3 text-base font-semibold text-white shadow-[var(--shadow-float)] transition hover:bg-[#3F291C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+      className="fixed bottom-5 right-5 z-20 inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[var(--footer-bg)] px-5 py-3 text-base font-semibold text-white shadow-[var(--shadow-float)] transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
     >
       <span>
         {totalItems} {totalItems === 1 ? 'item' : 'items'} · ₹
