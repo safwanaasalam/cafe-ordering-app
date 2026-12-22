@@ -98,7 +98,15 @@ export async function PATCH(request, { params }) {
       throw rpcError;
     }
 
-    return Response.json({ id: order.id, status });
+    return Response.json({
+      id: order.id,
+      status,
+      historyEntry: {
+        status,
+        changedAt: new Date().toISOString(),
+        staffName: name,
+      },
+    });
   } catch (error) {
     const authRes = handleAuthError(error);
     if (authRes) return authRes;

@@ -33,11 +33,22 @@ export async function PATCH(request, { params }) {
       return badRequest('Invalid deliveryUserId');
     }
 
-    const { data: order, error: orderError } = await supabaseAdmin
-      .from('orders')
-      .select('id, order_type, status, payment_status')
-      .eq('id', id)
-      .maybeSingle();
+    const [
+      { data: order, error: orderError },
+      { data: deliveryProfile, error: profileError },
+    ] = await Promise.all([
+      supabaseAdmin
+        .from('orders')
+        .select('id, order_type, status, payment_status')
+        .eq('id', id)
+        .maybeSingle(),
+      supabaseAdmin
+        .from('profiles')
+        .select('id, name')
+        .eq('id', deliveryUserId)
+        .eq('role', 'delivery')
+        .maybeSingle(),
+    ]);
 
     if (orderError) {
       throw orderError;
@@ -61,13 +72,6 @@ export async function PATCH(request, { params }) {
       return errorResponse(UNPAID_ORDER_ERROR, 409);
     }
 
-    const { data: deliveryProfile, error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .select('id')
-      .eq('id', deliveryUserId)
-      .eq('role', 'delivery')
-      .maybeSingle();
-
     if (profileError) {
       throw profileError;
     }
@@ -84,7 +88,11 @@ export async function PATCH(request, { params }) {
       throw updateError;
     }
 
-    return Response.json({ id: order.id, assignedTo: deliveryUserId });
+    return Response.json({
+      id: order.id,
+      assignedTo: deliveryUserId,
+      assignedToName: deliveryProfile.name,
+    });
   } catch (error) {
     const authRes = handleAuthError(error);
     if (authRes) return authRes;

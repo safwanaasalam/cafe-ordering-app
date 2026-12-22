@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MENU_CATEGORIES } from '@/lib/menuCategories';
 import { compareCategories } from '@/lib/uiHelpers';
 
@@ -28,16 +28,9 @@ export default function AdminMenuTab() {
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(EMPTY_FORM);
   const [busyItemId, setBusyItemId] = useState(null);
+  const [busyAction, setBusyAction] = useState(null);
   const [itemErrors, setItemErrors] = useState({});
-
-  async function refreshMenu() {
-    const res = await fetch('/api/admin/menu', { cache: 'no-store' });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Failed to load menu');
-    }
-    setItems(data.items ?? []);
-  }
+  const inFlightItemsRef = useRef(new Set());
 
   useEffect(() => {
     let active = true;
@@ -72,6 +65,7 @@ export default function AdminMenuTab() {
 
   async function handleAddSubmit(event) {
     event.preventDefault();
+    if (adding) return;
     setAddError('');
     setAdding(true);
 
@@ -95,7 +89,11 @@ export default function AdminMenuTab() {
       }
 
       setAddForm(EMPTY_FORM);
-      await refreshMenu();
+      if (data.item) {
+        setItems((prev) =>
+          [...prev, data.item].sort((a, b) => a.name.localeCompare(b.name))
+        );
+      }
     } catch {
       setAddError('Network error while adding menu item');
     } finally {
@@ -117,7 +115,10 @@ export default function AdminMenuTab() {
 
   async function handleEditSubmit(event, itemId) {
     event.preventDefault();
+    if (inFlightItemsRef.current.has(itemId)) return;
+    inFlightItemsRef.current.add(itemId);
     setBusyItemId(itemId);
+    setBusyAction('edit');
     setItemErrors((prev) => ({ ...prev, [itemId]: '' }));
 
     try {
@@ -143,30 +144,47 @@ export default function AdminMenuTab() {
       }
 
       setEditingId(null);
-      await refreshMenu();
+      if (data.item) {
+        setItems((prev) =>
+          prev.map((i) => (i.id === itemId ? data.item : i))
+        );
+      }
     } catch {
       setItemErrors((prev) => ({
         ...prev,
         [itemId]: 'Network error while updating item',
       }));
     } finally {
+      inFlightItemsRef.current.delete(itemId);
       setBusyItemId(null);
+      setBusyAction(null);
     }
   }
 
   async function handleToggleActive(item) {
+    if (inFlightItemsRef.current.has(item.id)) return;
+    inFlightItemsRef.current.add(item.id);
     setBusyItemId(item.id);
+    setBusyAction('toggle');
     setItemErrors((prev) => ({ ...prev, [item.id]: '' }));
+
+    const nextActive = !item.is_active;
+    const snapshot = items;
+    // Optimistically flip is_active immediately
+    setItems((prev) =>
+      prev.map((i) => (i.id === item.id ? { ...i, is_active: nextActive } : i))
+    );
 
     try {
       const res = await fetch(`/api/admin/menu/${item.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: !item.is_active }),
+        body: JSON.stringify({ isActive: nextActive }),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        setItems(snapshot);
         setItemErrors((prev) => ({
           ...prev,
           [item.id]: data.error || 'Unable to update item status',
@@ -174,14 +192,21 @@ export default function AdminMenuTab() {
         return;
       }
 
-      await refreshMenu();
+      if (data.item) {
+        setItems((prev) =>
+          prev.map((i) => (i.id === item.id ? data.item : i))
+        );
+      }
     } catch {
+      setItems(snapshot);
       setItemErrors((prev) => ({
         ...prev,
         [item.id]: 'Network error while updating item status',
       }));
     } finally {
+      inFlightItemsRef.current.delete(item.id);
       setBusyItemId(null);
+      setBusyAction(null);
     }
   }
 
@@ -458,7 +483,7 @@ export default function AdminMenuTab() {
                               disabled={isBusy}
                               className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--accent-caramel)] px-5 text-sm font-bold text-white hover:bg-[var(--accent-caramel-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                             >
-                              Save
+                              {isBusy && busyAction === 'edit' ? 'Saving...' : 'Save'}
                             </button>
                             <button
                               type="button"
@@ -515,7 +540,11 @@ export default function AdminMenuTab() {
                               onClick={() => handleToggleActive(item)}
                               className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-warm)] bg-[var(--bg-cream)] px-4 text-sm font-semibold text-[var(--text-espresso)] hover:bg-[var(--tint-sand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)] disabled:opacity-50"
                             >
-                              {item.is_active ? 'Disable' : 'Enable'}
+                              {isBusy && busyAction === 'toggle'
+                                ? 'Updating...'
+                                : item.is_active
+                                  ? 'Disable'
+                                  : 'Enable'}
                             </button>
                           </div>
                         </div>
