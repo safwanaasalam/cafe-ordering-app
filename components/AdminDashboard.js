@@ -17,8 +17,8 @@ export default function AdminDashboard({
   const [activeTab, setActiveTab] = useState('orders');
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-warm)] pb-5">
+    <main className="cafe-operations mx-auto w-full max-w-5xl px-4 py-8">
+      <header className="cafe-operations-header mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-warm)] pb-5">
         <div>
           <p className="text-sm font-semibold text-[var(--accent-caramel)]">
             {CAFE_NAME}
@@ -33,7 +33,7 @@ export default function AdminDashboard({
         <LogoutButton />
       </header>
 
-      <div className="mb-6 inline-flex gap-2 rounded-full border border-[var(--border-warm)] bg-white p-1.5 shadow-xs">
+      <div className="cafe-admin-tabs mb-6 inline-flex gap-2 border-b border-[var(--border-warm)]">
         {[
           { id: 'orders', label: 'Orders' },
           { id: 'menu', label: 'Menu' },

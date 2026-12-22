@@ -26,7 +26,7 @@ export default function TrackOrderClient() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl space-y-4">
+    <form onSubmit={handleSubmit} className="cafe-track-form max-w-xl space-y-4">
       <div>
         <label
           htmlFor="orderRef"
@@ -43,7 +43,7 @@ export default function TrackOrderClient() {
             value={refInput}
             onChange={(e) => setRefInput(e.target.value)}
             placeholder="e.g. A1B2C3D4E5"
-            className="min-h-[48px] flex-1 rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-3 font-mono text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
+            className="min-h-[48px] min-w-0 flex-1 rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-3 font-mono text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
           />
           <button
             type="submit"

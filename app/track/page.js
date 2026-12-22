@@ -24,7 +24,7 @@ export default function TrackOrderPage() {
     <div className="flex min-h-dvh flex-col">
       <BrandHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
+      <main className="cafe-transaction cafe-track mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
         <div className="mb-8">
           <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
             Track <span className="text-[var(--accent-caramel)]">Order</span>

@@ -106,7 +106,7 @@ export default function OrderTracker({ orderRef }) {
     <div className="flex min-h-dvh flex-col">
       <BrandHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+      <main className="cafe-transaction mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         <div className="max-w-2xl">
           {loading ? (
             <p className="text-base text-[var(--text-muted)]">

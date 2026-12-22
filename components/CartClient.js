@@ -79,7 +79,7 @@ export default function CartClient() {
     <div className="flex min-h-dvh flex-col">
       <BrandHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-32 pt-8 sm:px-6 lg:pb-12">
+      <main className="cafe-transaction mx-auto w-full max-w-7xl flex-1 px-4 pb-32 pt-8 sm:px-6 lg:pb-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
@@ -145,7 +145,7 @@ export default function CartClient() {
                   {items.map((item) => (
                     <div
                       key={item.menuItemId}
-                      className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-2 last:pb-0"
+                      className="cafe-cart-item flex flex-wrap items-center justify-between gap-3 py-4 first:pt-2 last:pb-0"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-base font-bold text-[var(--text-espresso)]">

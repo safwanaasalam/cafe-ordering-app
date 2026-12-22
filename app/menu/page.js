@@ -52,11 +52,11 @@ export default async function MenuPage() {
   const categories = [...grouped.keys()].sort(compareCategories);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="menu-page flex min-h-dvh flex-col">
       <BrandHeader primaryLink="home" />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-8 sm:px-6">
-        <div className="mb-8">
+        <div className="menu-intro mb-8">
           <h1 className="text-3xl font-extrabold text-[var(--text-espresso)] sm:text-4xl">
             Our <span className="text-[var(--accent-caramel)]">Menu</span>
           </h1>
@@ -98,9 +98,8 @@ export default async function MenuPage() {
                         {category}
                       </h2>
 
-                      <div className="grid grid-cols-1 gap-x-8 gap-y-5 xl:grid-cols-2">
+                      <div className="menu-product-grid">
                         {items.map((item, itemIndex) => {
-                          const isFeatured = itemIndex === 0;
                           const isBelowFold =
                             categoryIndex > 0 || itemIndex >= 4;
                           const altText = item.description
@@ -110,44 +109,30 @@ export default async function MenuPage() {
                           return (
                             <article
                               key={item.id}
-                              className={`flex items-center gap-3 border-b border-[var(--border-warm)] pb-5 sm:gap-4 ${
-                                isFeatured ? 'xl:col-span-2' : ''
-                              }`}
+                              className="menu-product"
                             >
-                              <div
-                                className={`relative shrink-0 overflow-hidden rounded-full ${
-                                  isFeatured
-                                    ? 'h-16 w-16 sm:h-20 sm:w-20'
-                                    : 'h-14 w-14'
-                                }`}
-                              >
+                              <div className="menu-product-photo relative overflow-hidden">
                                 {item.image_url ? (
                                   <Image
                                     src={item.image_url}
                                     alt={altText}
                                     fill
-                                    sizes={
-                                      isFeatured
-                                        ? '(max-width: 640px) 64px, 80px'
-                                        : '56px'
-                                    }
+                                    sizes="(max-width: 767px) 110px, (max-width: 1023px) 45vw, 28vw"
                                     loading={isBelowFold ? 'lazy' : undefined}
                                     className="object-cover"
                                   />
                                 ) : (
                                   <CupPlaceholder
                                     tintClass={tint}
-                                    sizeClass="h-full w-full rounded-full"
+                                    sizeClass="h-full w-full"
                                   />
                                 )}
                               </div>
 
-                              <div className="min-w-0 flex-1">
+                              <div className="menu-product-info min-w-0">
                                 <div className="flex items-baseline gap-2">
                                   <h3
-                                    className={`line-clamp-2 font-bold text-[var(--text-espresso)] ${
-                                      isFeatured ? 'text-xl' : 'text-lg'
-                                    }`}
+                                    className="font-bold text-lg text-[var(--text-espresso)]"
                                   >
                                     {item.name}
                                   </h3>
@@ -160,13 +145,13 @@ export default async function MenuPage() {
                                   </span>
                                 </div>
                                 {item.description && (
-                                  <p className="mt-0.5 line-clamp-2 text-base text-[var(--text-muted)]">
+                                  <p className="mt-1 text-base text-[var(--text-muted)]">
                                     {item.description}
                                   </p>
                                 )}
                               </div>
 
-                              <div className="shrink-0">
+                              <div className="menu-product-action">
                                 <AddToCartButton
                                   item={{
                                     menuItemId: item.id,

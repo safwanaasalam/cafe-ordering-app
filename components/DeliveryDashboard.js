@@ -190,8 +190,8 @@ export default function DeliveryDashboard({ staffName }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-warm)] pb-5">
+    <main className="cafe-operations mx-auto w-full max-w-3xl px-4 py-8">
+      <header className="cafe-operations-header mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-warm)] pb-5">
         <div>
           <p className="text-sm font-semibold text-[var(--accent-caramel)]">
             {CAFE_NAME}

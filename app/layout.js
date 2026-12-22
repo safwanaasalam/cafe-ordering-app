@@ -1,30 +1,30 @@
 import {
-  DM_Sans,
+  Inter,
   Fraunces,
   Geist_Mono,
   Pacifico,
-  Poppins,
+  Bebas_Neue,
 } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/components/CartProvider';
 import { SITE_CONFIG, SITE_THEME, SITE_URL } from '@/lib/siteConfig';
 
-const dmSans = DM_Sans({
+const inter = Inter({
   variable: '--font-dm-sans',
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
 });
 
-const poppins = Poppins({
+const bebas = Bebas_Neue({
   variable: '--font-poppins',
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
+  weight: '400',
 });
 
 const fraunces = Fraunces({
   variable: '--font-display',
   subsets: ['latin'],
-  weight: ['800'],
+  weight: '400',
+  style: ['normal', 'italic'],
 });
 
 const pacifico = Pacifico({
@@ -62,7 +62,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${themeClass} ${dmSans.variable} ${poppins.variable} ${fraunces.variable} ${pacifico.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${themeClass} ${inter.variable} ${bebas.variable} ${fraunces.variable} ${pacifico.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[var(--bg-cream)] text-[var(--text-espresso)] text-base">
         <CartProvider>{children}</CartProvider>
