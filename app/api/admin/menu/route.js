@@ -1,5 +1,10 @@
 import { requireRole } from '@/lib/auth';
-import { isValidMenuCategory, MENU_CATEGORIES } from '@/lib/menuCategories';
+import {
+  isValidMenuCategory,
+  isValidMenuImageUrl,
+  MENU_CATEGORIES,
+  MENU_IMAGE_URL_ERROR,
+} from '@/lib/menuCategories';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, serverError } from '@/lib/apiResponse';
 import { handleAuthError, parseJsonBody } from '@/lib/routeHelpers';
@@ -85,10 +90,16 @@ export async function POST(request) {
         ? body.description.trim()
         : null;
     const rawImageUrl = body.imageUrl ?? body.image_url;
+    if (rawImageUrl !== undefined && rawImageUrl !== null && typeof rawImageUrl !== 'string') {
+      return badRequest(MENU_IMAGE_URL_ERROR);
+    }
     const imageUrl =
       typeof rawImageUrl === 'string' && rawImageUrl.trim()
         ? rawImageUrl.trim()
         : null;
+    if (!isValidMenuImageUrl(imageUrl)) {
+      return badRequest(MENU_IMAGE_URL_ERROR);
+    }
 
     const { data: item, error } = await supabaseAdmin
       .from('menu_items')

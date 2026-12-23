@@ -12,7 +12,7 @@ select v.name, v.category, v.description, v.price, v.image_url, v.is_active
 from (
   values
     -- Hot Beverages
-    ('Americano', 'Hot Beverages', 'A bold espresso diluted with hot water for a smooth, rich coffe', 110.00, '/menu/americano.jpg', true),
+    ('Americano', 'Hot Beverages', 'A bold espresso diluted with hot water for a smooth, rich coffee.', 110.00, '/menu/americano.jpg', true),
     ('Cappuccino', 'Hot Beverages', 'Rich espresso topped with steamed milk and a thick layer of creamy foam.', 140.00, '/menu/cappuccino.jpg', true),
     ('Caramel Latte', 'Hot Beverages', 'Smooth espresso blended with steamed milk and sweet caramel syrup.', 160.00, '/menu/caramel-latte.jpg', true),
     ('Coffee', 'Hot Beverages', 'Classic freshly brewed hot milk coffee.', 50.00, '/menu/coffee.jpg', true),

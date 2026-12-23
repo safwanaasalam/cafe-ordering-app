@@ -18,6 +18,10 @@ const REFUND_RESULT_TO_STATUS = {
  */
 export async function POST(request, { params }) {
   try {
+    if (process.env.ENABLE_MOCK_PAYMENT !== 'true') {
+      return errorResponse('Not found', 404);
+    }
+
     const { user, name } = await requireRole(['admin']);
     const { id } = await params;
 

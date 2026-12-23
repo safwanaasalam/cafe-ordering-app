@@ -2,12 +2,16 @@ import crypto from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { DELIVERY_FEE } from '@/lib/orderRules';
 import { badRequest, serverError } from '@/lib/apiResponse';
+import { isValidUuid, parseJsonBody } from '@/lib/routeHelpers';
+
+const MAX_ORDER_LINES = 50;
+const MAX_ITEM_QUANTITY = 20;
 
 /**
  * Validates the incoming order payload and returns either `{ error }` or normalized `{ data }`.
  */
 function validateOrderPayload(body) {
-  if (!body || typeof body !== 'object') {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { error: 'Invalid request body' };
   }
 
@@ -31,22 +35,38 @@ function validateOrderPayload(body) {
   if (!Array.isArray(items) || items.length === 0) {
     return { error: 'Order must contain at least one item' };
   }
+  if (items.length > MAX_ORDER_LINES) {
+    return { error: `Order cannot contain more than ${MAX_ORDER_LINES} item lines` };
+  }
 
-  const normalizedItems = [];
+  const mergedQuantities = new Map();
   for (const item of items) {
-    if (!item || typeof item !== 'object') {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
       return { error: 'Each order item must be an object' };
     }
     const menuItemId =
       typeof item.menuItemId === 'string' ? item.menuItemId.trim() : '';
-    if (!menuItemId) {
+    if (!isValidUuid(menuItemId)) {
       return { error: 'Each order item must include a valid menuItemId' };
     }
-    if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
+    if (
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > MAX_ITEM_QUANTITY
+    ) {
       return { error: 'Each item quantity must be a whole number from 1 to 20' };
     }
-    normalizedItems.push({ menuItemId, quantity: item.quantity });
+    const mergedQuantity = (mergedQuantities.get(menuItemId) ?? 0) + item.quantity;
+    if (mergedQuantity > MAX_ITEM_QUANTITY) {
+      return { error: 'Each item quantity must be a whole number from 1 to 20' };
+    }
+    mergedQuantities.set(menuItemId, mergedQuantity);
   }
+
+  const normalizedItems = Array.from(
+    mergedQuantities,
+    ([menuItemId, quantity]) => ({ menuItemId, quantity })
+  );
 
   const deliveryAddress =
     typeof body.deliveryAddress === 'string' ? body.deliveryAddress.trim() : '';
@@ -79,15 +99,13 @@ function validateOrderPayload(body) {
  */
 export async function POST(request) {
   try {
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return badRequest('Invalid JSON body');
+    const parsed = await parseJsonBody(request);
+    if (parsed.errorResponse) {
+      return parsed.errorResponse;
     }
 
     // 1. Validate request payload
-    const validation = validateOrderPayload(body);
+    const validation = validateOrderPayload(parsed.data);
     if (validation.error) {
       return badRequest(validation.error);
     }
