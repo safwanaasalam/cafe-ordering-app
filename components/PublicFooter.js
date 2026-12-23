@@ -6,7 +6,7 @@ import { SITE_CONFIG, SITE_THEME } from '@/lib/siteConfig';
  */
 export default function PublicFooter() {
   return (
-    <footer className="mt-auto bg-[var(--footer-bg)] text-[#FBF7F2]">
+    <footer className="cafe-footer mt-auto bg-[var(--footer-bg)] text-[#FBF7F2]">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 text-base sm:px-6 md:grid-cols-3">
         {/* Column 1: Name, address & phone */}
         <div className="space-y-2">

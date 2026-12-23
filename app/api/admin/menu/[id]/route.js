@@ -1,5 +1,10 @@
 import { requireRole } from '@/lib/auth';
-import { isValidMenuCategory, MENU_CATEGORIES } from '@/lib/menuCategories';
+import {
+  isValidMenuCategory,
+  isValidMenuImageUrl,
+  MENU_CATEGORIES,
+  MENU_IMAGE_URL_ERROR,
+} from '@/lib/menuCategories';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { badRequest, errorResponse, serverError } from '@/lib/apiResponse';
 import {
@@ -83,10 +88,17 @@ export async function PATCH(request, { params }) {
 
     if (Object.hasOwn(body, 'imageUrl') || Object.hasOwn(body, 'image_url')) {
       const rawImageUrl = body.imageUrl ?? body.image_url;
-      updates.image_url =
+      if (rawImageUrl !== undefined && rawImageUrl !== null && typeof rawImageUrl !== 'string') {
+        return badRequest(MENU_IMAGE_URL_ERROR);
+      }
+      const normalizedImageUrl =
         typeof rawImageUrl === 'string' && rawImageUrl.trim()
           ? rawImageUrl.trim()
           : null;
+      if (!isValidMenuImageUrl(normalizedImageUrl)) {
+        return badRequest(MENU_IMAGE_URL_ERROR);
+      }
+      updates.image_url = normalizedImageUrl;
     }
 
     if (Object.hasOwn(body, 'isActive') || Object.hasOwn(body, 'is_active')) {

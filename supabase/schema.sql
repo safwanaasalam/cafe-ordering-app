@@ -178,7 +178,10 @@ begin
   update orders
   set
     status = p_new_status,
-    payment_status = coalesce(p_payment_status, payment_status)
+    payment_status = case
+      when p_new_status = 'Cancelled' and payment_status = 'paid' then 'refund_pending'
+      else coalesce(p_payment_status, payment_status)
+    end
   where id = p_order_id
     and status = p_expected_status
     and (not p_require_unpaid or payment_status <> 'paid')

@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MENU_CATEGORIES } from '@/lib/menuCategories';
+import {
+  isValidMenuImageUrl,
+  MENU_CATEGORIES,
+  MENU_IMAGE_URL_ERROR,
+} from '@/lib/menuCategories';
 import { compareCategories } from '@/lib/uiHelpers';
 
 const EMPTY_FORM = {
@@ -67,6 +71,10 @@ export default function AdminMenuTab() {
     event.preventDefault();
     if (adding) return;
     setAddError('');
+    if (!isValidMenuImageUrl(addForm.imageUrl)) {
+      setAddError(MENU_IMAGE_URL_ERROR);
+      return;
+    }
     setAdding(true);
 
     try {
@@ -116,6 +124,13 @@ export default function AdminMenuTab() {
   async function handleEditSubmit(event, itemId) {
     event.preventDefault();
     if (inFlightItemsRef.current.has(itemId)) return;
+    if (!isValidMenuImageUrl(editForm.imageUrl)) {
+      setItemErrors((prev) => ({
+        ...prev,
+        [itemId]: MENU_IMAGE_URL_ERROR,
+      }));
+      return;
+    }
     inFlightItemsRef.current.add(itemId);
     setBusyItemId(itemId);
     setBusyAction('edit');
@@ -296,12 +311,12 @@ export default function AdminMenuTab() {
             </label>
             <input
               id="add-image"
-              type="url"
+              type="text"
               value={addForm.imageUrl}
               onChange={(e) =>
                 setAddForm({ ...addForm, imageUrl: e.target.value })
               }
-              placeholder="https://..."
+              placeholder="/menu/item.jpg"
               className="min-h-[48px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-4 py-2.5 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-caramel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
             />
           </div>
@@ -451,7 +466,7 @@ export default function AdminMenuTab() {
                               className="min-h-[44px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-3 py-2 text-base text-[var(--text-espresso)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
                             />
                             <input
-                              type="url"
+                              type="text"
                               value={editForm.imageUrl}
                               onChange={(e) =>
                                 setEditForm({
@@ -459,7 +474,7 @@ export default function AdminMenuTab() {
                                   imageUrl: e.target.value,
                                 })
                               }
-                              placeholder="Image URL (optional)"
+                              placeholder="/menu/item.jpg (optional)"
                               aria-label="Edit image URL"
                               className="min-h-[44px] w-full rounded-[var(--radius-input)] border border-[var(--border-warm)] bg-white px-3 py-2 text-base text-[var(--text-espresso)] placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-caramel)]"
                             />
